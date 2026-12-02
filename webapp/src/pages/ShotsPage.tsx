@@ -177,12 +177,11 @@ export function ShotsPage() {
       <header className="view-head shots-gallery-head">
         <div>
           <h1>
-            <Camera size={22} /> Shots gallery
+            <Camera size={22} /> Your captures
           </h1>
           <p className="view-sub">
             {shots.length} capture{shots.length === 1 ? "" : "s"} ·{" "}
-            {groups.length} video{groups.length === 1 ? "" : "s"} · like a photo
-            roll of everything you froze on YouTube
+            {groups.length} video{groups.length === 1 ? "" : "s"} · the frames you saved while watching
           </p>
         </div>
         <div className="shots-toolbar">

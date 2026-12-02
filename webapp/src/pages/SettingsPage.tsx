@@ -1,6 +1,7 @@
 import { Database, Settings, User } from "lucide-react";
 import { useSession } from "../store/SessionContext";
 import { useVault } from "../store/VaultContext";
+import { ReminderSettings } from "../components/ReminderSettings";
 
 export function SettingsPage() {
   const { session, apiUrl } = useSession();
@@ -41,6 +42,7 @@ export function SettingsPage() {
             account + URL.
           </p>
         </section>
+        <ReminderSettings />
       </div>
     </div>
   );

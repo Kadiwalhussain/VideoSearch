@@ -1,188 +1,63 @@
-<p align="center">
-  <img src="./website/assets/logo.png" width="88" height="88" alt="VideoSearch AI" />
-</p>
+# VideoSearch Studio
 
-<h1 align="center">VideoSearch AI</h1>
+VideoSearch helps people find and revisit moments in YouTube videos. The Chrome extension searches available captions and saves timestamped notes and frame captures; Studio organizes synced videos, notes, screenshots, playlists, and study materials.
 
-<p align="center">
-  <strong>Search what was said. Keep the frame. Play it in-app.</strong>
-</p>
+## Project structure
 
-<p align="center">
-  Chrome · Studio · Android · iPhone · one vault
-</p>
+- `src/` — Chrome extension and YouTube interface.
+- `webapp/` — React Studio, served under `/app/`.
+- `server/` — Express vault API and MongoDB persistence.
+- `website/` — static product website.
+- `docs/` — additional setup and operational documentation. Some older documents may describe native mobile plans; native app development is currently out of scope.
 
-<p align="center">
-  <a href="https://videosearchai.netlify.app/"><strong>videosearchai.netlify.app</strong></a>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/Kadiwalhussain/VideoSearch">GitHub</a>
-</p>
+## Requirements
 
-<p align="center">
-  <img alt="Chrome MV3" src="https://img.shields.io/badge/Chrome-MV3-4285F4?style=flat-square" />
-  <img alt="Flutter" src="https://img.shields.io/badge/Android%20%2B%20iOS-Flutter-02569B?style=flat-square" />
-  <img alt="Local first" src="https://img.shields.io/badge/Search-on--device-0B7A58?style=flat-square" />
-</p>
+Node.js 20 or later, npm, Chrome, and MongoDB (local or a configured MongoDB URI). Caption features require captions on the selected video. Optional AI features require a configured provider.
 
-<p align="center">
-  <img src="./website/assets/product-hero.jpg" alt="VideoSearch on YouTube — search a lecture and jump to the second" width="920" />
-</p>
-
----
-
-YouTube only searches titles. The answer is usually **spoken**.
-
-VideoSearch indexes captions **in the browser**, jumps to the moment, and keeps a signed-in vault of **your** notes and slide shots — on Chrome, Studio, and the phone.
-
-| | |
-|---|---|
-| **Find** | Type a concept. Ranked timestamps. Topics from captions first. |
-| **Keep** | You write marks. You take shots of the slide. The system does not invent them. |
-| **Source** | Links from the bio **and** from speech — sites, apps, coupons, promos. |
-| **Rewatch** | Official YouTube player inside Android and iPhone. A mark seeks. You stay. |
-
-Official site: **[https://videosearchai.netlify.app/](https://videosearchai.netlify.app/)**
-
----
-
-## The system
-
-| Surface | What you use it for |
-|---------|---------------------|
-| **Chrome** | On the YouTube page. Search, topics, mark, shot, sync bio, sources. |
-| **Studio** | Library, playlists, bio, sources, share cards, analytics. |
-| **Android & iPhone** | Same login. In-app player. Latest videos on top. |
-| **Website** | [videosearchai.netlify.app](https://videosearchai.netlify.app/) — live demo, no backend. |
-
-One account. Marks, shots, bio, and sources sync. The caption index stays on the machine.
-
----
-
-## Install
-
-### Chrome
+## Local setup
 
 ```bash
-git clone https://github.com/Kadiwalhussain/VideoSearch.git
-cd VideoSearch
 npm install
+npm install --prefix server
+npm install --prefix webapp
+cp server/.env.example server/.env
+```
+
+Configure `MONGODB_URI` and a strong `JWT_SECRET` in `server/.env`. Never commit `.env` files or real credentials. Start MongoDB, then run in separate terminals:
+
+```bash
+npm run start --prefix server
+npm run dev --prefix webapp
+```
+
+Open [Studio](http://127.0.0.1:5173/app/) and check [vault health](http://127.0.0.1:8787/health). The health response should report MongoDB as connected. To serve the built Studio from the vault, run `npm run build --prefix webapp` and open `http://127.0.0.1:8787/app/`.
+
+## Chrome extension
+
+```bash
 npm run build
 ```
 
-1. `chrome://extensions` → Developer mode → **Load unpacked** → `dist/`
-2. Open a captioned YouTube video
-3. Sign in. Mark, Shot, Sync bio. Search needs no API key.
+Open `chrome://extensions`, turn on Developer mode, select **Load unpacked**, and choose this project's `dist/` folder. After rebuilding, reload the extension and refresh YouTube. Open a captioned YouTube video and select VideoSearch. In the panel, **More → How to use** contains the interactive feature guide.
 
-Shortcuts on a watch page: **⌘M / Ctrl+M** mark · **⌘C / Ctrl+C** capture (Copy still works if text is selected).
+## Using the product
 
-**Publish on the Chrome Web Store** (full process, $5 account → zip → listing → review):  
-[docs/CHROME_WEB_STORE.md](./docs/CHROME_WEB_STORE.md)
+1. Sign in to the same account in the extension and Studio to sync your vault.
+2. Use Search to find spoken moments, Topics to browse sections, or Live to follow the transcript. Availability depends on the video's captions.
+3. Use Mark to save a timestamp and optional note; use Shot to capture a frame. Review them in the panel and the collection below the video. Local-only data can be lost if browser data is cleared or the extension is removed.
+4. Use Save, Watch later, or Playlist to organize videos. Studio provides a library, notes, screenshots, schedules, and flashcard reviews.
+5. Open a video in Studio to review its saved material and add personal study links. Shared conversation links can be accessible to anyone with the link.
+6. AI chat and answers require an available configured provider; check their timestamps and provider privacy terms.
 
-```bash
-npm run dev
-```
+Full transcript search across the synced vault, anonymous YouTube URL demo, and generated quizzes are not yet implemented. Transcript indexing is local to the extension device.
 
-### Studio + vault
-
-```bash
-cp server/.env.example server/.env   # MONGODB_URI, JWT_SECRET
-cd server && npm install
-npm run start:always
-```
-
-Confirm `curl -sf http://127.0.0.1:8787/health` → `"ok": true`.  
-Open `http://127.0.0.1:8787/app/` — same email as the extension.
-
-Full local steps: [docs/SETUP.md](./docs/SETUP.md) · how login stores data: [docs/AUTH_AND_DATA.md](./docs/AUTH_AND_DATA.md)
-
-### Early testers (paid)
-
-You get a private `tester/` folder (not on GitHub). Drop it in this repo and paste the prompt in [docs/TESTERS.md](./docs/TESTERS.md) into Grok / Claude / Cursor. The CLI links every API key and starts the vault.
-
-### Android & iPhone
+## Verification
 
 ```bash
-cd mobile
-flutter pub get
-flutter run
+npm run build && npm test
+npm run build --prefix webapp && npm test --prefix webapp
+npm test --prefix server
+npm run test:e2e
 ```
 
-On a physical phone, set the vault to `http://<your-LAN-IP>:8787` in **More**.  
-iOS wireless Xcode Play can fail to attach — install the app and tap the icon. USB: `./tool/run_on_phone.sh`
-
-### Website (already live)
-
-**[https://videosearchai.netlify.app/](https://videosearchai.netlify.app/)**
-
-```bash
-npx --yes serve website -l 5180
-```
-
-Other hosts: [docs/HOSTING.md](./docs/HOSTING.md)
-
----
-
-## How it works
-
-```text
-YouTube captions  →  chunks  →  MiniLM in the browser  →  IndexedDB
-                         ↘  topics, search, Ask
-                         ↘  sources spoken in CC (sites, coupons, apps)
-
-Description / bio  →  full text + links  →  vault Sources
-
-You tap Mark / Shot  →  vault  →  Studio + phone
-```
-
-Details: [docs/SOURCES.md](./docs/SOURCES.md)
-
----
-
-## Optional AI
-
-Settings in the extension: any OpenAI-compatible key (Groq, Mistral, xAI).  
-Used for richer topics, Ask, and Chat. **Search itself is local.**
-
----
-
-## Privacy
-
-- Caption index never leaves Chrome.
-- Vault is opt-in. It stores marks, shots, bio, sources — not embeddings.
-- Sign-in **merges** device notes into the account. It does not delete them.
-- Shots can copy to R2 / Fil One / Supabase Storage if you set those keys.
-- LLM calls send short excerpts only when you add a key.
-
----
-
-## Tests
-
-```bash
-npx tsc --noEmit
-node --test server/src/bioSources.test.js
-node --experimental-strip-types --test src/youtube/ccSources.test.ts
-cd mobile && flutter test
-```
-
-Manual extension pass: [TESTING.md](./TESTING.md)
-
----
-
-## Repo
-
-```text
-src/        Chrome extension
-webapp/     Studio (served at /app)
-server/     Vault API
-mobile/     Flutter
-website/    Product site → videosearchai.netlify.app
-docs/       Hosting + sources
-```
-
----
-
-<p align="center">
-  <a href="https://videosearchai.netlify.app/">Product site</a>
-  ·
-  <a href="https://github.com/Kadiwalhussain/VideoSearch">Source</a>
-</p>
+The browser end-to-end suite needs a compatible Playwright browser and the services or fixtures described in `TESTING.md`. See [Security and deployment notes](docs/SECURITY_AND_OPERATIONS.md) before exposing the vault publicly.

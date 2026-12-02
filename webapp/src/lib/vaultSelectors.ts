@@ -50,6 +50,58 @@ export function savedRows(rows: VaultRow[]): VaultRow[] {
     .sort((a, b) => (b.payload?.savedAt || 0) - (a.payload?.savedAt || 0));
 }
 
+/** Local start-of-day ms for a given time (defaults to now). */
+export function startOfDay(ms = Date.now()): number {
+  const d = new Date(ms);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+export interface ScheduleBuckets {
+  /** scheduledFor is today and not watched */
+  dueToday: VaultRow[];
+  /** scheduledFor is before today and not watched — the "did you watch?" set */
+  overdue: VaultRow[];
+  /** scheduledFor is after today */
+  upcoming: VaultRow[];
+  /** every scheduled-and-unwatched row, soonest first */
+  all: VaultRow[];
+}
+
+/** Split scheduled, still-unwatched videos into overdue / today / upcoming. */
+export function scheduleBuckets(rows: VaultRow[]): ScheduleBuckets {
+  const today = startOfDay();
+  const tomorrowDate = new Date(today);
+  tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+  const tomorrow = tomorrowDate.getTime();
+  const active = rows
+    .filter((r) => r.payload?.scheduledFor && !r.payload?.completed)
+    .sort(
+      (a, b) => (a.payload?.scheduledFor || 0) - (b.payload?.scheduledFor || 0)
+    );
+  const dueToday: VaultRow[] = [];
+  const overdue: VaultRow[] = [];
+  const upcoming: VaultRow[] = [];
+  for (const r of active) {
+    const day = startOfDay(r.payload!.scheduledFor!);
+    if (day < today) overdue.push(r);
+    else if (day < tomorrow) dueToday.push(r);
+    else upcoming.push(r);
+  }
+  return { dueToday, overdue, upcoming, all: active };
+}
+
+/**
+ * Overdue videos that still need a "did you watch this?" answer today —
+ * skips ones already answered/snoozed since midnight.
+ */
+export function needsWatchCheck(rows: VaultRow[]): VaultRow[] {
+  const today = startOfDay();
+  return scheduleBuckets(rows).overdue.filter(
+    (r) => (r.payload?.watchAskedAt || 0) < today
+  );
+}
+
 /** Unused — Library uses libraryRows (marks/shots too, not only pin flags). */
 // export function pinnedRows(rows: VaultRow[]): VaultRow[] { ... }
 
@@ -228,6 +280,11 @@ export function searchVault(rows: VaultRow[], q: string): SearchHit[] {
         snippet: (start > 0 ? "…" : "") + snip + "…",
         score: 1.5,
       });
+    }
+    for (const l of p.studyLinks || []) {
+      if (`${l.label} ${l.note || ""} ${l.url}`.toLowerCase().includes(query)) {
+        hits.push({ kind: "video", videoId: r.video_id, title, snippet: `${l.label}${l.note ? ` — ${l.note}` : ""}`, score: 2 });
+      }
     }
     for (const l of p.sourceLinks || []) {
       const label = (l.label || "").toLowerCase();

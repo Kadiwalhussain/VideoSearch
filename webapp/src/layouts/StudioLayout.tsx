@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   BarChart3,
+  CalendarClock,
   Camera,
   Chrome,
   Clock,
@@ -18,7 +19,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { Ambient } from "../components/Ambient";
+import { ReminderHost } from "../components/ReminderHost";
 import { useSession } from "../store/SessionContext";
 import { useTheme } from "../store/ThemeContext";
 import { useVault } from "../store/VaultContext";
@@ -35,6 +36,7 @@ const NAV: Array<{
   { to: "/", end: true, label: "Dashboard", icon: LayoutDashboard },
   { to: "/library", label: "Library", icon: Library },
   { to: "/watch-later", label: "Watch later", icon: Clock },
+  { to: "/schedule", label: "Schedule", icon: CalendarClock },
   { to: "/playlists", label: "Playlists", icon: ListVideo },
   { to: "/search", label: "AI Search", icon: Sparkles },
   { to: "/history", label: "History", icon: History },
@@ -70,11 +72,6 @@ export function StudioLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const pulse = Math.min(
-    100,
-    stats.videos * 8 + stats.marks * 2 + stats.shots * 3
-  );
-
   // ⌘K / Ctrl+K focuses global search
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -91,7 +88,6 @@ export function StudioLayout() {
 
   return (
     <div className={`page page-app${menuOpen ? " is-menu-open" : ""}`}>
-      <Ambient />
       <aside className="nav-rail glass-rail">
         <div className="nav-brand">
           <div className="brand-mark sm brand-mark-logo" aria-hidden>
@@ -121,19 +117,16 @@ export function StudioLayout() {
 
         <div className="nav-foot">
           <div className="glass-card mini storage-card">
-            <div className="storage-label">Vault pulse</div>
-            <div className="storage-bar">
-              <i style={{ width: `${Math.max(8, pulse)}%` }} />
-            </div>
+            <div className="storage-label">Your vault</div>
             <div className="storage-meta">
               {stats.videos} videos · {stats.marks} marks · {stats.shots} shots
             </div>
           </div>
           <div className="pro-card">
-            <div className="pro-glow" />
+
             <Chrome size={18} />
-            <strong>Extension live</strong>
-            <p>Mark · shot · chat · auto-sync on YouTube</p>
+            <strong>Browser extension</strong>
+            <p>Capture moments and notes as you watch.</p>
             <button
               type="button"
               className="btn-pro"
@@ -273,6 +266,7 @@ export function StudioLayout() {
         </header>
 
         <main className="view-host" id="viewHost">
+          <ReminderHost />
           {/* Dashboard shows its own error card; elsewhere cached rows would look current */}
           {error && rows.length > 0 && pathname !== "/" ? (
             <div

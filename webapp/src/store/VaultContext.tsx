@@ -26,6 +26,8 @@ import {
   allShots,
   playlistGroups,
   savedRows,
+  scheduleBuckets,
+  needsWatchCheck,
   searchVault,
   vaultStats,
   watchLaterRows,
@@ -56,6 +58,15 @@ type VaultCtx = {
   refresh: (opts?: { force?: boolean }) => Promise<void>;
   watchLater: VaultRow[];
   saved: VaultRow[];
+  /** Scheduled-and-unwatched videos, split by day */
+  dueToday: VaultRow[];
+  overdue: VaultRow[];
+  upcoming: VaultRow[];
+  scheduled: VaultRow[];
+  /** Overdue videos still awaiting a "did you watch this?" answer today */
+  watchChecks: VaultRow[];
+  /** Plan a video for a day (ms), or clear the plan with null */
+  scheduleVideo: (videoId: string, dayMs: number | null) => Promise<void>;
   notes: NoteItem[];
   shots: ShotItem[];
   playlists: PlaylistGroup[];
@@ -380,8 +391,66 @@ export function VaultProvider({ children }: { children: ReactNode }) {
               playlists: library.playlists || [],
               completed: Boolean(library.completed),
               completedAt: library.completedAt ?? null,
+              scheduledFor: library.scheduledFor ?? null,
+              scheduledAt: library.scheduledAt ?? null,
+              watchAskedAt: library.watchAskedAt ?? null,
             },
           };
+        }
+        writeCache(session.user?.userId, next);
+        return next;
+      });
+    },
+    [session, refresh]
+  );
+
+  /**
+   * Plan (or re-plan) a video for a given day, or clear the plan (null).
+   * "watched?" answers reuse libraryAction("complete") / this with a new day.
+   */
+  const scheduleVideo = useCallback(
+    async (videoId: string, dayMs: number | null) => {
+      if (!session) throw new Error("Not signed in");
+      const row = findRow(rowsRef.current, videoId);
+      const p = row?.payload;
+      const videoTitle = p?.videoTitle || videoId;
+      const videoUrl =
+        p?.videoUrl || `https://www.youtube.com/watch?v=${videoId}`;
+      const { library } = await apiLibrary(session, {
+        videoId,
+        videoTitle,
+        videoUrl,
+        action: dayMs ? "schedule" : "unschedule",
+        scheduledFor: dayMs ?? undefined,
+      });
+      if (!library) {
+        await refresh({ force: true });
+        return;
+      }
+      setRows((prev) => {
+        const idx = prev.findIndex((r) => r.video_id === videoId);
+        let next: VaultRow[];
+        const patch = {
+          watchLater: library.watchLater,
+          watchLaterAt: library.watchLaterAt,
+          completed: Boolean(library.completed),
+          completedAt: library.completedAt ?? null,
+          scheduledFor: library.scheduledFor ?? null,
+          scheduledAt: library.scheduledAt ?? null,
+          watchAskedAt: library.watchAskedAt ?? null,
+        };
+        if (idx === -1) {
+          next = [
+            {
+              video_id: videoId,
+              updated_at: new Date().toISOString(),
+              payload: { videoId, videoTitle, videoUrl, highlights: [], screenshots: [], ...patch },
+            },
+            ...prev,
+          ];
+        } else {
+          next = [...prev];
+          next[idx] = { ...next[idx], payload: { ...next[idx].payload, ...patch } };
         }
         writeCache(session.user?.userId, next);
         return next;
@@ -486,6 +555,16 @@ export function VaultProvider({ children }: { children: ReactNode }) {
       stats: vaultStats(rows),
       watchLater: watchLaterRows(rows),
       saved: savedRows(rows),
+      ...(() => {
+        const b = scheduleBuckets(rows);
+        return {
+          dueToday: b.dueToday,
+          overdue: b.overdue,
+          upcoming: b.upcoming,
+          scheduled: b.all,
+          watchChecks: needsWatchCheck(rows),
+        };
+      })(),
       notes: allNotes(rows),
       shots: allShots(rows),
       playlists: playlistGroups(rows),
@@ -505,6 +584,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
       refresh: (o) => refresh(o),
       ...derived,
       libraryAction,
+      scheduleVideo,
       repairTitles: repairTitlesFn,
       deleteVideo: deleteVideoFn,
       deleteMark: deleteMarkFn,
@@ -523,6 +603,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     derived,
     refresh,
     libraryAction,
+    scheduleVideo,
     repairTitlesFn,
     deleteVideoFn,
     deleteMarkFn,

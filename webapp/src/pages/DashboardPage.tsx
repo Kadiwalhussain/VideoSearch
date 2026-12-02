@@ -1,6 +1,10 @@
 import { Link, useNavigate } from "react-router-dom";
 import {
   Activity,
+  ArrowUpRight,
+  Bookmark,
+  BookOpen,
+  Layers,
   CloudDownload,
   GraduationCap,
   PlayCircle,
@@ -54,16 +58,39 @@ export function DashboardPage() {
 
   return (
     <div className="view view-dashboard">
-      <div className="dash-hero glass-card">
+      <div className="dash-welcome">
         <div>
-          <span className="live-pill">LIVE VAULT</span>
-          <h1>Welcome back, {name.split(" ")[0] || name}</h1>
-          <p>
-            Your synced lectures, notes, and captures — watch on YouTube or open
-            notes.
-          </p>
+          <p className="dash-overline">Your personal video workspace</p>
+          <h1>Welcome back, {name.split(" ")[0] || name}.</h1>
+          <p>Everything you saved, ready when you are.</p>
+        </div>
+        <Link to="/library" className="dash-library-link">Explore your library <ArrowUpRight size={16} /></Link>
+      </div>
+
+      <div className="dash-overview">
+        <div className="dash-overview-intro">
+          <div className="dash-overview-icon"><Layers size={21} /></div>
+          <div><strong>Your vault at a glance</strong><span>A little progress adds up.</span></div>
         </div>
         <StatCards stats={stats} />
+      </div>
+
+      <div className="dash-quick-grid">
+        <Link to="/library" className="dash-quick-card dash-quick-library">
+          <span className="dash-quick-icon"><Layers size={19} /></span>
+          <span className="dash-quick-copy"><strong>Your library</strong><small>{stats.videos} saved video{stats.videos === 1 ? "" : "s"} to explore</small></span>
+          <ArrowUpRight className="dash-quick-arrow" size={18} />
+        </Link>
+        <Link to="/notes" className="dash-quick-card dash-quick-notes">
+          <span className="dash-quick-icon"><BookOpen size={19} /></span>
+          <span className="dash-quick-copy"><strong>Your notes</strong><small>{stats.notes} note{stats.notes === 1 ? "" : "s"} from your videos</small></span>
+          <ArrowUpRight className="dash-quick-arrow" size={18} />
+        </Link>
+        <Link to="/watch-later" className="dash-quick-card dash-quick-later">
+          <span className="dash-quick-icon"><Bookmark size={19} /></span>
+          <span className="dash-quick-copy"><strong>Watch later</strong><small>{stats.watchLater} video{stats.watchLater === 1 ? "" : "s"} in your queue</small></span>
+          <ArrowUpRight className="dash-quick-arrow" size={18} />
+        </Link>
       </div>
 
       {error ? (
@@ -80,7 +107,7 @@ export function DashboardPage() {
       ) : null}
 
       {continueRows.length > 0 ? (
-        <section className="section">
+        <section className="section dash-continue">
           <div className="section-head">
             <h2 className="section-title">
               <PlayCircle size={18} /> Continue watching

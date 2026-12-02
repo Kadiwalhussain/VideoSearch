@@ -67,6 +67,7 @@ export const VaultVideo = mongoose.model(
       screenshots: { type: [screenshotMetaSchema], default: [] },
       /** Description / bio links (Drive, PPT, sources…) */
       sourceLinks: { type: [sourceLinkSchema], default: [] },
+      studyLinks: { type: [{ id: String, url: String, label: String, note: String, createdAt: Number, _id: false }], default: [] },
       /** Full YouTube description/bio (plain text, as written) */
       bioText: { type: String, default: "" },
       /**
@@ -82,6 +83,15 @@ export const VaultVideo = mongoose.model(
       /** Watch later queue */
       watchLater: { type: Boolean, default: false, index: true },
       watchLaterAt: { type: Date, default: null },
+      /** Day the user planned to watch this (start-of-day ms). null = unscheduled */
+      scheduledFor: { type: Date, default: null, index: true },
+      /** When the plan was made */
+      scheduledAt: { type: Date, default: null },
+      /**
+       * Last time the "did you watch this?" accountability prompt was answered
+       * or snoozed, so an overdue video isn't re-asked the same day.
+       */
+      watchAskedAt: { type: Date, default: null },
       /** Named playlists this video belongs to */
       playlists: { type: [String], default: [] },
       /** User ticked this video as watched (shown on playlist rows) */
@@ -256,10 +266,24 @@ export const User = mongoose.model(
       videoCount: { type: Number, default: 0 },
       highlightCount: { type: Number, default: 0 },
       screenshotCount: { type: Number, default: 0 },
+      /**
+       * Email reminders for scheduled "watch today" videos. The SMTP password
+       * is an app password the user pastes in Settings; stored so the daily job
+       * can send from their own mailbox. Never returned to the client.
+       */
+      notify: {
+        enabled: { type: Boolean, default: false },
+        email: { type: String, default: "" },
+        smtpPass: { type: String, default: "" },
+        /** YYYY-MM-DD of the last day a reminder email went out (send once/day) */
+        lastSentDay: { type: String, default: "" },
+      },
     },
     { timestamps: true }
   )
 );
+
+VaultVideo.schema.index({ userId: 1, scheduledFor: 1 });
 
 attachSupabaseMirrors({ User, VaultVideo, SharedCard });
 

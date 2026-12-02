@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { SessionLoader } from "../components/SessionLoader";
 import { useSession } from "../store/SessionContext";
@@ -28,11 +28,6 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [oauthBusy, setOauthBusy] = useState(false);
   const [googleOn, setGoogleOn] = useState(false);
-
-  const mac = useMemo(
-    () => /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent),
-    []
-  );
 
   useEffect(() => {
     document.documentElement.classList.add("is-welcome-login");
@@ -95,12 +90,12 @@ export function LoginPage() {
         : "Welcome back";
   const sub =
     mode === "register"
-      ? "Email and password. Same account as the Chrome extension."
+      ? "Create an account to save and revisit your video moments."
       : mode === "forgot"
         ? "We’ll issue a reset code. On this computer it prints in the vault terminal."
         : mode === "reset"
           ? "Enter the code and a new password."
-          : "Email and password. Same account as the Chrome extension.";
+          : "Sign in to continue to your video library.";
   const submitLabel =
     mode === "register"
       ? "Create account"
@@ -161,102 +156,36 @@ export function LoginPage() {
 
   return (
     <div className="wl">
-      <div className="wl-grain" aria-hidden="true" />
-      <div className="wl-orbs" aria-hidden="true">
-        <span className="wl-orb wl-orb-a" />
-        <span className="wl-orb wl-orb-b" />
-      </div>
-
-      <header className="wl-top">
+      <section className="wl-visual" aria-label="About VideoSearch Studio">
         <div className="wl-brand">
-          <img src={`${ASSET}logo.png`} alt="" width={36} height={36} />
-          <span>
-            VideoSearch<em>AI</em>
-          </span>
+          <img src={`${ASSET}logo.png`} alt="" width={38} height={38} />
+          <span>VideoSearch <strong>Studio</strong></span>
         </div>
-        <p className="wl-chip">Same account · Chrome, Studio, phone</p>
-      </header>
 
-      <main className="wl-shell">
-        <section className="wl-story">
-          <p className="wl-eyebrow">Studio. Same vault as YouTube.</p>
-          <h1>
-            Search what was <em>said</em>, not what was titled.
-          </h1>
-          <p className="wl-lead">
-            Captions become a searchable library in your browser. Mark a moment.
-            Shoot a slide. Jump back to the second — Chrome, Studio, phone.
-          </p>
-
-          <ul className="wl-glimpses">
-            <li>
-              <span className="wl-kicker">Find</span>
-              <strong>Spoken search</strong>
-              <p>Type a concept. Ranked timestamps from the transcript. On-device.</p>
-            </li>
-            <li>
-              <span className="wl-kicker">Keep</span>
-              <strong>Marks &amp; shots</strong>
-              <p>You pin the second. You capture the frame. Nothing is invented.</p>
-            </li>
-            <li>
-              <span className="wl-kicker">Source</span>
-              <strong>Bio + captions</strong>
-              <p>Links spoken in CC and written in the description land in Sources.</p>
-            </li>
-            <li>
-              <span className="wl-kicker">Rewatch</span>
-              <strong>One vault</strong>
-              <p>Same account on Studio, Android, and iPhone. Search stays local.</p>
-            </li>
-          </ul>
-
-          <figure className="wl-shot">
-            <img
-              src={`${ASSET}product-hero.jpg`}
-              alt="VideoSearch on a YouTube lecture — search and jump to the second"
-            />
-            <figcaption>Lives on the watch page. No setup. No key for search.</figcaption>
-          </figure>
-
-          <div className="wl-keys">
-            <div>
-              <kbd>{mac ? "⌘M" : "Ctrl+M"}</kbd>
-              <span>Mark this moment</span>
-            </div>
-            <div>
-              <kbd>{mac ? "⌘C" : "Ctrl+C"}</kbd>
-              <span>Capture the frame</span>
-            </div>
+        <div className="wl-story">
+          <p className="wl-story-label">Your video library, in focus.</p>
+          <h1>Keep the moments that matter.</h1>
+          <p>Pick up where you left off. Your saved moments, notes, and screenshots are all here.</p>
+          <div className="wl-preview" aria-hidden="true">
+            <div className="wl-preview-image"><img src={`${ASSET}product-hero.jpg`} alt="" /></div>
+            <div className="wl-preview-bar"><span className="wl-play">▶</span><span className="wl-timeline"><i /></span><span>12:48</span></div>
+            <div className="wl-preview-note"><span className="wl-note-icon">✦</span><span><strong>A moment worth keeping</strong><small>Your notes, right where you need them</small></span></div>
           </div>
-        </section>
+        </div>
+        <p className="wl-visual-footer">Made for curious minds and better recall.</p>
+      </section>
 
-        <aside className="wl-gate">
-          <div className="wl-card">
-            <div className="wl-card-kicker">Your account</div>
+      <main className="wl-main">
+        <div className="wl-mobile-brand"><img src={`${ASSET}logo.png`} alt="" width={32} height={32} /> VideoSearch Studio</div>
+        <div className="wl-card">
+          <div className="wl-heading">
             <h2>{title}</h2>
             <p className="wl-card-sub">{sub}</p>
-
-            <div className="wl-modes" role="tablist">
-              <button
-                type="button"
-                className={`wl-mode${mode === "register" ? " is-on" : ""}`}
-                onClick={() => switchMode("register")}
-              >
-                Create account
-              </button>
-              <button
-                type="button"
-                className={`wl-mode${
-                  mode === "login" || mode === "forgot" || mode === "reset"
-                    ? " is-on"
-                    : ""
-                }`}
-                onClick={() => switchMode("login")}
-              >
-                Log in
-              </button>
-            </div>
+          </div>
+          <div className="wl-modes" aria-label="Account options">
+            <button type="button" className={`wl-mode${mode !== "register" ? " is-on" : ""}`} onClick={() => switchMode("login")}>Log in</button>
+            <button type="button" className={`wl-mode${mode === "register" ? " is-on" : ""}`} onClick={() => switchMode("register")}>Create account</button>
+          </div>
 
             {showGoogle ? (
               <>
@@ -286,7 +215,7 @@ export function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   autoComplete="username"
-                  placeholder="you@work.com"
+                  placeholder="you@example.com"
                   required
                 />
               </label>
@@ -353,7 +282,7 @@ export function LoginPage() {
               ) : null}
 
               <details className="wl-advanced">
-                <summary>Advanced · vault URL</summary>
+                <summary>Vault connection settings</summary>
                 <label className="wl-field">
                   <span>API URL</span>
                   <input
@@ -388,21 +317,10 @@ export function LoginPage() {
               </p>
             </form>
 
-            <p className="wl-fine">
-              No API key. One account for the extension and Studio. Search stays
-              on this machine; the account only syncs notes, shots, bio, and
-              sources.
-            </p>
-          </div>
-        </aside>
+          <p className="wl-fine">Your account connects Studio with the VideoSearch Chrome extension.</p>
+        </div>
+        <footer className="wl-foot"><span>VideoSearch Studio</span><a href="https://videosearchai.netlify.app/" target="_blank" rel="noopener noreferrer">Visit product site</a></footer>
       </main>
-
-      <footer className="wl-foot">
-        <span>Chrome · Studio · Android · iPhone</span>
-        <a href="https://videosearchai.netlify.app/" target="_blank" rel="noopener">
-          Product site
-        </a>
-      </footer>
     </div>
   );
 }

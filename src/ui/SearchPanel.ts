@@ -86,6 +86,7 @@ export interface SearchPanelHandlers {
   /** Timeline highlights + notes + screenshots */
   onAddHighlight?: () => void;
   onCaptureFrame?: () => void;
+  onFlagConfusion?: () => void;
   /** Optional force cloud sync (account panel) */
   onSyncCloud?: () => void;
   onHighlightNote?: (id: string, note: string) => void;
@@ -114,6 +115,7 @@ type TabId =
   | "account"
   | "settings"
   | "sources"
+  | "guide"
   | "more";
 
 const SEARCH_DEBOUNCE_MS = 700;
@@ -142,6 +144,7 @@ export class SearchPanel {
   private paneSettings: HTMLElement;
   private paneMore: HTMLElement;
   private paneSources: HTMLElement;
+  private paneGuide: HTMLElement;
   private commentsEl: HTMLElement;
   private handlers: SearchPanelHandlers;
   private authMode: "login" | "register" | "forgot" | "reset" = "login";
@@ -264,11 +267,31 @@ export class SearchPanel {
               <strong>Settings</strong>
               <span>AI key &amp; model</span>
             </button>
+            <button type="button" class="vsa-more-card vsa-more-guide" data-goto="guide">
+              <span class="vsa-more-ico" data-more-ico="live"></span>
+              <strong>How to use</strong>
+              <span>A guide to every tool</span>
+            </button>
             <button type="button" class="vsa-more-card vsa-more-vault" data-open-vault>
               <span class="vsa-more-ico" data-more-ico="vault"></span>
               <strong>Full vault</strong>
               <span>Open notes &amp; shots in the browser</span>
             </button>
+          </div>
+        </div>
+        <div class="vsa-pane vsa-pane-guide" data-pane="guide" hidden>
+          <button type="button" class="vsa-back" data-back="more"><span data-back-ico></span> More</button>
+          <div class="vsa-guide-intro"><span class="vsa-guide-kicker">VideoSearch guide</span><h2>Get more from every video.</h2><p>Find an answer, save a moment, and return to what you learned.</p></div>
+          <div class="vsa-guide-list">
+            <details open><summary>Start here</summary><div><ol><li>Open a YouTube watch page and select the VideoSearch button.</li><li>Wait for captions to load. Search and transcript tools need available captions.</li><li>Select the account icon to sign in with the same account you use in Studio. Your notes and captures can then sync to your vault.</li></ol><p>Without sign-in, items are stored on this browser and can be lost if its data is cleared or the extension is removed.</p></div></details>
+            <details><summary>Search what was said</summary><div><ol><li>Open <strong>Search</strong> and enter a phrase or concept.</li><li>Choose <strong>Search</strong> for matching moments, or <strong>Auto</strong> to let the tool choose how to respond.</li><li>Select a timestamp in the results to jump to that part of the video.</li></ol><p>Search uses available captions. If there are no captions, try another video.</p><button type="button" data-goto="search">Open Search</button></div></details>
+            <details><summary>Save notes and images</summary><div><ol><li>At a useful moment, select <strong>Mark</strong> on the video or in Notes. Add a note, or skip the note to keep the timestamp.</li><li>Select <strong>Shot</strong> to capture the current frame and optionally describe it.</li><li>Use <strong>Flag a confusing moment</strong> to save a reminder to revisit it.</li><li>Open <strong>Notes</strong> to edit or delete items. Select a timestamp to return to the video.</li></ol><p>Your video collection below the player gathers this video's notes and captures in time order. In Studio, open the video to review synced items.</p><p>Shortcuts: <strong>⌘M / Ctrl+M</strong> to mark and <strong>⌘C / Ctrl+C</strong> to capture. Normal copy is preserved when text is selected.</p><button type="button" data-goto="highlights">Open Notes</button></div></details>
+            <details><summary>Topics and transcript</summary><div><p>Open <strong>More → Topics</strong> to browse available chapters or detected topics. Select one to jump to it.</p><p>Open <strong>More → Live</strong> to follow the transcript and select a line to seek. Both depend on the video's available captions or chapters.</p><button type="button" data-goto="topics">Open Topics</button> <button type="button" data-goto="transcript">Open Live</button></div></details>
+            <details><summary>Ask AI and chat</summary><div><p>Use <strong>Ask AI</strong> in Search for a question or open <strong>Chat</strong> for follow-up questions about this video's captions. An available AI service is required; configure a compatible provider in <strong>More → Settings</strong> if needed.</p><p>AI answers can be wrong. Check the linked video moments before relying on them. AI requests may send caption excerpts to the selected provider.</p><button type="button" data-goto="chat">Open Chat</button> <button type="button" data-goto="settings">Open Settings</button></div></details>
+            <details><summary>Sources and comments</summary><div><p>Open <strong>More → Sources</strong> for useful links found in captions or the video description. Use <strong>Sync bio</strong> in Notes when available to save description links.</p><p>Open <strong>More → Mood</strong> to analyze available comments. Results summarize detected sentiment and are not a substitute for reading the comments.</p><button type="button" data-goto="sources">Open Sources</button> <button type="button" data-goto="comments">Open Mood</button></div></details>
+            <details><summary>Save and organize videos</summary><div><p>In <strong>Notes</strong>, use <strong>Save</strong>, <strong>Watch later</strong>, or <strong>Playlist</strong> to organize the current video. Sign in to sync these choices. Use the playlist control to add or remove the video from a list.</p><p>When available, <strong>Save YT playlist</strong> imports the current YouTube playlist into your vault.</p><button type="button" data-goto="highlights">Open Notes</button></div></details>
+            <details><summary>Review in Studio</summary><div><ol><li>Sign in, then choose <strong>More → Full vault</strong>.</li><li>Open a video to review its notes and captures. Add links to your ChatGPT or Claude conversations under <strong>Study links</strong>.</li><li>Visit <strong>Study</strong> to review due flashcards made from notes, or <strong>Schedule</strong> to plan a watch-later video.</li><li>Use Library, Playlists, Notes, and Shots to browse your saved work.</li></ol><p>In Studio, search covers saved vault content; full transcripts remain on the extension device.</p><button type="button" data-open-vault>Open full vault</button></div></details>
+            <details><summary>Troubleshooting and privacy</summary><div><p><strong>No captions?</strong> Search, transcript, topics, and AI features may be unavailable for that video.</p><p><strong>Items not in Studio?</strong> Check that both places use the same account, the vault is reachable, and the sync status is current. Local items can wait for a connection.</p><p><strong>Chat unavailable?</strong> Check your AI settings or vault service. Provider availability and keys depend on your setup.</p><p>Shared AI conversation links may be accessible to anyone with the link. Review a provider's sharing settings before saving or sharing one.</p></div></details>
           </div>
         </div>
         <div class="vsa-pane vsa-pane-topics" data-pane="topics" hidden>
@@ -463,6 +486,7 @@ export class SearchPanel {
     this.paneSources = this.root.querySelector(
       '[data-pane="sources"]'
     ) as HTMLElement;
+    this.paneGuide = this.root.querySelector('[data-pane="guide"]') as HTMLElement;
     this.commentsEl = this.root.querySelector(".vsa-comments") as HTMLElement;
 
     this.mountIcons();
@@ -497,6 +521,7 @@ export class SearchPanel {
     this.highlightsPane = new HighlightsPane({
       onAddHighlight: () => this.handlers.onAddHighlight?.(),
       onCaptureFrame: () => this.handlers.onCaptureFrame?.(),
+      onFlagConfusion: () => this.handlers.onFlagConfusion?.(),
       onSeek: (t) =>
         this.handlers.onHighlightSeek?.(t) ?? this.handlers.onSeek(t),
       onUpdateNote: (id, note) => this.handlers.onHighlightNote?.(id, note),
@@ -1150,7 +1175,8 @@ export class SearchPanel {
       tab === "transcript" ||
       tab === "sources" ||
       tab === "comments" ||
-      tab === "settings"
+      tab === "settings" ||
+      tab === "guide"
         ? "more"
         : tab === "account"
           ? null
@@ -1174,6 +1200,7 @@ export class SearchPanel {
     this.paneSettings.hidden = tab !== "settings";
     this.paneMore.hidden = tab !== "more";
     this.paneSources.hidden = tab !== "sources";
+    this.paneGuide.hidden = tab !== "guide";
 
     if (tab === "settings") {
       void loadLlmSettings().then((s) => this.fillSettingsForm(s));

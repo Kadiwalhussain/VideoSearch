@@ -19,7 +19,7 @@ export function SearchPage() {
   const [params] = useSearchParams();
   const initial = params.get("q") || "";
   const [q, setQ] = useState(initial);
-  const [mode, setMode] = useState<Mode>("ai");
+  const [mode, setMode] = useState<Mode>("keyword");
   const { search } = useVault();
   const { session } = useSession();
   const { toast } = useDialog();
@@ -119,8 +119,7 @@ export function SearchPage() {
           <Sparkles size={22} /> AI Search
         </h1>
         <p className="view-sub">
-          Ask natural questions about your vault — notes, marks, shots, and
-          channels — powered by Mistral. Or switch to fast keyword match.
+          Search video titles, notes, screenshot captions, descriptions, and saved study links. Ask AI about your saved vault content. Full video transcripts remain on the extension device.
         </p>
       </header>
 

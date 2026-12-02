@@ -298,6 +298,23 @@ function ensureStyles(): void {
       100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
     }
 
+    /* Capture feedback matches Studio and stays out of the way of the video. */
+    #${POPUP_ID} .vsa-cap-card {
+      background: #151f2e !important;
+      border-color: rgba(178,197,235,.22) !important;
+      box-shadow: 0 20px 55px rgba(0,0,0,.48) !important;
+    }
+    #${POPUP_ID} .vsa-cap-save { background: #567bea !important; color: #fff !important; }
+    #${POPUP_ID} .vsa-cap-label { color: #a2b1c7 !important; letter-spacing: 0 !important; text-transform: none !important; font-size: 11px !important; }
+    #${POPUP_ID} textarea:focus { border-color: #91acf8 !important; box-shadow: 0 0 0 3px rgba(117,151,240,.18) !important; }
+    #${POPUP_ID} .vsa-cap-title .vsa-ico, #${POPUP_ID} .vsa-cap-time { color: #a9bfff !important; }
+    #${POPUP_ID} .vsa-cap-time { background: rgba(117,151,240,.12) !important; border-color: rgba(117,151,240,.25) !important; }
+    #${POPUP_ID} button:focus-visible { outline: 2px solid #b1c5ff !important; outline-offset: 2px !important; }
+    @media (prefers-reduced-motion: reduce) {
+      #${FLASH_ID} { animation: none !important; opacity: 0 !important; }
+      #${POPUP_ID}, #${POPUP_ID}.is-saving, #${POPUP_ID}.is-dismiss, #${POPUP_ID} .vsa-cap-saved-toast, .vsa-note-saved-flash::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+
     /* Note save checkmark animation in panel */
     .vsa-note-saved-flash {
       position: relative !important;

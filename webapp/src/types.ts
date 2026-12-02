@@ -42,6 +42,8 @@ export interface SourceLink {
   createdAt?: number | null;
 }
 
+export interface StudyLink { id: string; url: string; label: string; note?: string; createdAt?: number }
+
 export interface VaultPayload {
   videoId: string;
   videoTitle?: string;
@@ -53,6 +55,7 @@ export interface VaultPayload {
   screenshots?: Screenshot[];
   /** Description bio links (Drive, PPT, docs, sources) */
   sourceLinks?: SourceLink[];
+  studyLinks?: StudyLink[];
   /** Full YouTube description (plain text) */
   bioText?: string;
   /** Full bio with hyperlinks as markdown [label](url) */
@@ -63,6 +66,12 @@ export interface VaultPayload {
   savedAt?: number | null;
   watchLater?: boolean;
   watchLaterAt?: number | null;
+  /** Day the user planned to watch this (start-of-day ms). null = unscheduled */
+  scheduledFor?: number | null;
+  /** When the plan was made (ms) */
+  scheduledAt?: number | null;
+  /** Last time the "did you watch this?" prompt was answered/snoozed (ms) */
+  watchAskedAt?: number | null;
   playlists?: string[];
   /** User ticked this video as watched (YouTube playlist tick or Studio) */
   completed?: boolean;
@@ -115,6 +124,9 @@ export interface LibraryState {
   playlists: string[];
   completed?: boolean;
   completedAt?: number | null;
+  scheduledFor?: number | null;
+  scheduledAt?: number | null;
+  watchAskedAt?: number | null;
 }
 
 export type LibraryAction =
@@ -129,7 +141,10 @@ export type LibraryAction =
   | "toggle_playlist"
   | "complete"
   | "uncomplete"
-  | "toggle_complete";
+  | "toggle_complete"
+  | "schedule"
+  | "unschedule"
+  | "snooze_check";
 
 export interface Session {
   url: string;

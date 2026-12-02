@@ -131,6 +131,8 @@ export async function syncVideoToCloud(opts: {
   skipOfflineEnqueue?: boolean;
   /** True only when the user is actually on this video’s watch page */
   watched?: boolean;
+  /** Player-reported video length in seconds (0/omitted when unknown) */
+  durationSec?: number;
 }): Promise<SyncResult> {
   const { isPinnedToVault } = await import("../zx/libraryStore");
   if (!(await isPinnedToVault(opts.videoId))) {
@@ -196,6 +198,9 @@ export async function syncVideoToCloud(opts: {
             channelUrl: opts.channelUrl,
             videoUrl: `https://www.youtube.com/watch?v=${opts.videoId}`,
             watched: Boolean(opts.watched),
+            ...(typeof opts.durationSec === "number" && opts.durationSec > 0
+              ? { durationSec: Math.round(opts.durationSec) }
+              : {}),
             highlights: opts.highlights,
             sourceLinks: opts.sourceLinks || [],
             ...(typeof opts.bioText === "string"

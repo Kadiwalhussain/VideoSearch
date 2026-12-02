@@ -8,104 +8,124 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,650;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./welcome.css" />
   </head>
   <body>
-    <div class="grain" aria-hidden="true"></div>
-    <div class="orbs" aria-hidden="true">
-      <span class="orb orb-a"></span>
-      <span class="orb orb-b"></span>
-    </div>
+    <div class="glow" aria-hidden="true"></div>
 
     <header class="top">
       <div class="brand">
-        <img data-logo alt="" width="36" height="36" />
+        <img data-logo alt="" width="34" height="34" />
         <span>VideoSearch<em>AI</em></span>
       </div>
-      <p class="top-note" data-cloud-chip>Works on this device · no API key</p>
+      <p class="status" data-cloud-chip>
+        <span class="dot" aria-hidden="true"></span>Works on this device — no API key
+      </p>
     </header>
 
     <main class="shell">
+      <!-- LEFT: the product, shown as the transcript it searches -->
       <section class="story">
-        <p class="eyebrow">Installed. Ready on YouTube.</p>
-        <h1>Search what was <em>said</em>, not what was titled.</h1>
+        <p class="tag">Installed and running on YouTube</p>
+        <h1>Find the second someone said it.</h1>
         <p class="lead">
-          Captions become a searchable library in your browser. Mark a moment.
-          Shoot a slide. Jump back to the second — Chrome, Studio, phone.
+          VideoSearch turns a video's captions into something you can search.
+          Type a phrase, get the exact moments it was spoken, and jump straight
+          there. Your marks and shots stay with you across Chrome, the studio,
+          and your phone.
         </p>
 
-        <ul class="glimpses">
-          <li>
-            <span class="g-kicker">Find</span>
-            <strong>Spoken search</strong>
-            <p>Type a concept. Ranked timestamps from the transcript. On-device.</p>
-          </li>
-          <li>
-            <span class="g-kicker">Keep</span>
-            <strong>Marks &amp; shots</strong>
-            <p>You pin the second. You capture the frame. Nothing is invented.</p>
-          </li>
-          <li>
-            <span class="g-kicker">Source</span>
-            <strong>Bio + captions</strong>
-            <p>Links spoken in CC and written in the description land in Sources.</p>
-          </li>
-          <li>
-            <span class="g-kicker">Rewatch</span>
-            <strong>One vault</strong>
-            <p>Same account on Studio, Android, and iPhone. Search stays local.</p>
-          </li>
-        </ul>
-
-        <figure class="shot">
-          <img data-hero alt="VideoSearch on a YouTube lecture — search and jump to the second" />
-          <figcaption>Lives on the watch page. No setup. No key for search.</figcaption>
+        <!-- Hero: a working-looking transcript search (the real mechanism) -->
+        <figure class="scope" aria-label="Searching a lecture transcript for a spoken phrase">
+          <div class="scope-bar">
+            <span class="scope-q">gradient descent</span>
+            <span class="scope-count">4 spoken moments</span>
+          </div>
+          <ol class="scope-lines">
+            <li>
+              <time>18:42</time>
+              <p>So the intuition behind <mark>gradient descent</mark> is that you step downhill.</p>
+            </li>
+            <li>
+              <time>26:15</time>
+              <p>Here's the <mark>gradient descent</mark> algorithm written out step by step.</p>
+            </li>
+            <li>
+              <time>42:33</time>
+              <p>The learning rate decides how far each <mark>gradient descent</mark> step moves.</p>
+            </li>
+            <li>
+              <time>1:02:11</time>
+              <p>Now let's run <mark>gradient descent</mark> in practice on a real dataset.</p>
+            </li>
+          </ol>
+          <figcaption>On the watch page. No setup, no key to search.</figcaption>
         </figure>
 
-        <div class="keys">
-          <div>
-            <kbd data-key-mark>⌘M</kbd>
-            <span>Mark this moment</span>
-          </div>
-          <div>
-            <kbd data-key-cap>⌘C</kbd>
-            <span>Capture the frame</span>
-          </div>
-        </div>
+        <ul class="features">
+          <li>
+            <h3>Search the words</h3>
+            <p>Ranked timestamps from the transcript, matched on-device.</p>
+          </li>
+          <li>
+            <h3>Mark &amp; capture</h3>
+            <p>
+              Pin the second with <kbd data-key-mark>⌘M</kbd> or grab the frame
+              with <kbd data-key-cap>⌘C</kbd>.
+            </p>
+          </li>
+          <li>
+            <h3>Sources from the video</h3>
+            <p>Links spoken in captions and written in the description, gathered.</p>
+          </li>
+          <li>
+            <h3>One vault, everywhere</h3>
+            <p>The same account on the studio, Android, and iPhone.</p>
+          </li>
+        </ul>
       </section>
 
+      <!-- RIGHT: account -->
       <aside class="gate" data-gate>
         <div class="card" data-auth-card>
-          <div class="card-kicker">Your account</div>
           <div class="clerk-user" data-clerk-user hidden>
             <div id="clerk-user-button"></div>
           </div>
+
           <h2 data-auth-title>Welcome back</h2>
           <p class="card-sub" data-auth-sub>
-            Email and password. Search still works if you skip this.
+            Sign in to keep your marks and shots. Search works either way.
           </p>
 
+          <!-- Clerk (only when configured) -->
           <div class="clerk-actions" data-clerk-actions hidden>
             <button type="button" class="mode is-on" data-clerk-signin>Log in</button>
             <button type="button" class="mode" data-clerk-signup>Create account</button>
           </div>
           <div id="clerk-mount" class="clerk-mount" hidden></div>
 
-          <div class="modes" role="tablist" data-legacy-modes>
-            <button type="button" class="mode" data-mode="register">
-              Create account
-            </button>
-            <button type="button" class="mode is-on" data-mode="login">Log in</button>
-          </div>
-
+          <!-- Primary: Google -->
           <button type="button" class="google" data-google hidden>
-            <span class="google-g" aria-hidden="true">G</span>
+            <span class="google-g" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18">
+                <path fill="#4285F4" d="M23.52 12.27c0-.82-.07-1.6-.2-2.36H12v4.47h6.47a5.53 5.53 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.57-5.17 3.57-8.74z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.96-1.08 7.95-2.9l-3.88-3c-1.08.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.28v3.09A12 12 0 0 0 12 24z"/>
+                <path fill="#FBBC05" d="M5.27 14.29a7.2 7.2 0 0 1 0-4.58V6.62H1.28a12 12 0 0 0 0 10.76l3.99-3.09z"/>
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.44-3.44A11.5 11.5 0 0 0 12 0 12 12 0 0 0 1.28 6.62l3.99 3.09C6.22 6.86 8.87 4.75 12 4.75z"/>
+              </svg>
+            </span>
             Continue with Google
           </button>
-          <div class="or" hidden><span>or</span></div>
+          <div class="or" hidden><span>or use email</span></div>
+
+          <!-- Login / Create account toggle -->
+          <div class="modes" role="tablist" data-legacy-modes>
+            <button type="button" class="mode is-on" data-mode="login">Log in</button>
+            <button type="button" class="mode" data-mode="register">Create account</button>
+          </div>
 
           <form class="form" data-form autocomplete="on" novalidate>
             <input type="hidden" data-url value="http://127.0.0.1:8787" />
@@ -156,26 +176,24 @@
             <p class="msg" data-msg role="status"></p>
           </form>
 
-          <button type="button" class="skip" data-skip>
-            Start without an account
-          </button>
+          <button type="button" class="skip" data-skip>Start without an account</button>
+
           <div class="guest-warn" data-guest-warn hidden>
             <div class="guest-clock" data-guest-clock>00:00:00</div>
             <p data-guest-copy>
-              Not signed in. Marks and shots stay in this browser only until you
-              create an account — sign-in uploads them; it does not delete them.
-              They disappear only if you clear Chrome data, use Incognito, or
-              uninstall VideoSearch.
+              Not signed in. Marks and shots stay in this browser until you sign
+              in — signing in uploads them, it never deletes them. They only go
+              away if you clear browser data, use a private window, or uninstall.
             </p>
           </div>
           <p class="fine">
-            No API key. Captions stay on this machine. Account only syncs notes,
+            Captions never leave this machine. An account only syncs your notes,
             shots, bio, and sources.
           </p>
         </div>
 
+        <!-- Signed-in profile -->
         <div class="card profile" data-profile hidden>
-          <div class="card-kicker">Signed in</div>
           <div class="who">
             <div class="av" data-av>—</div>
             <div>
@@ -188,16 +206,16 @@
             <li><b data-stat-marks>0</b><span>Marks</span></li>
             <li><b data-stat-shots>0</b><span>Shots</span></li>
           </ul>
-          <a class="submit as-link" data-open-yt href="https://www.youtube.com">
-            Open YouTube
-          </a>
+          <a class="submit as-link" data-open-yt href="https://www.youtube.com">Open YouTube</a>
           <button type="button" class="ghost" data-logout>Log out</button>
         </div>
       </aside>
     </main>
 
     <footer class="foot">
-      <span>Chrome · Studio · Android · iPhone</span>
+      <span class="platforms">
+        <b>Chrome</b><b>Studio</b><b>Android</b><b>iPhone</b>
+      </span>
       <a href="https://videosearchai.netlify.app/" target="_blank" rel="noopener">Product site</a>
     </footer>
 

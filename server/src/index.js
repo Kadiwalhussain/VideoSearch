@@ -11,6 +11,11 @@ import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
 import { User, VaultVideo, SharedCard, StudyCard } from "./models.js";
+import {
+  sendReminderNow,
+  sendTestEmail,
+  startNotifyLoop,
+} from "./notify.js";
 import { mountStudy } from "./study.js";
 import { supabaseStatus } from "./supabaseMirror.js";
 import {
@@ -788,6 +793,8 @@ app.post("/api/vault/sync", authMiddleware, async (req, res) => {
       /** Full description/bio (plain + markdown with hyperlinks) */
       bioText = undefined,
       bioMarkdown = undefined,
+      /** Video length in seconds, reported by the player (0 when unknown) */
+      durationSec = 0,
       /** when true, client list fully replaces (after explicit delete-all) */
       replaceHighlights = false,
       replaceScreenshots = false,
@@ -909,6 +916,14 @@ app.post("/api/vault/sync", authMiddleware, async (req, res) => {
       sourceLinks: nextSourceLinks,
       updatedAt: new Date(),
     };
+
+    // Persist the player-reported length. Only when > 0, so a sync from a
+    // context that doesn't know the duration (offline flush, Studio) never
+    // wipes a good value back to 0.
+    const incomingDuration = Number(durationSec);
+    if (Number.isFinite(incomingDuration) && incomingDuration > 0) {
+      setDoc.durationSec = Math.round(incomingDuration);
+    }
 
     const viewedAt = nextLastViewedAt(existing, req.body || {});
     if (viewedAt) setDoc.lastViewedAt = viewedAt;
@@ -1111,6 +1126,7 @@ function mapVaultRow(r, includeImages = false, apiBase = PUBLIC_API_BASE) {
         mapScreenshotOut(s, r.videoId, includeImages, apiBase)
       ),
       sourceLinks: sourcesForRow(r),
+      studyLinks: r.studyLinks || [],
       bioText: r.bioText || "",
       bioMarkdown: r.bioMarkdown || "",
       bioSyncedAt: r.bioSyncedAt
@@ -1122,6 +1138,9 @@ function mapVaultRow(r, includeImages = false, apiBase = PUBLIC_API_BASE) {
       watchLaterAt: r.watchLaterAt
         ? new Date(r.watchLaterAt).getTime()
         : null,
+      scheduledFor: r.scheduledFor ? new Date(r.scheduledFor).getTime() : null,
+      scheduledAt: r.scheduledAt ? new Date(r.scheduledAt).getTime() : null,
+      watchAskedAt: r.watchAskedAt ? new Date(r.watchAskedAt).getTime() : null,
       playlists: Array.isArray(r.playlists) ? r.playlists : [],
       completed: Boolean(r.completed),
       completedAt: r.completedAt ? new Date(r.completedAt).getTime() : null,
@@ -1600,6 +1619,7 @@ app.post("/api/vault/library", authMiddleware, async (req, res) => {
       videoUrl = "",
       action,
       playlist,
+      scheduledFor: scheduledForIn,
     } = req.body || {};
 
     if (!videoId || typeof videoId !== "string") {
@@ -1639,6 +1659,17 @@ app.post("/api/vault/library", authMiddleware, async (req, res) => {
     let watchLaterAt = existing?.watchLaterAt || null;
     let completed = Boolean(existing?.completed);
     let completedAt = existing?.completedAt || null;
+    let scheduledFor = existing?.scheduledFor || null;
+    let scheduledAt = existing?.scheduledAt || null;
+    let watchAskedAt = existing?.watchAskedAt || null;
+
+    /** The client supplies its local midnight; preserve the instant across server time zones. */
+    const toScheduleDay = (v) => {
+      const t = Number(v);
+      if (!Number.isFinite(t) || t <= 0) return null;
+      const d = new Date(t);
+      return Number.isFinite(d.getTime()) ? d : null;
+    };
 
     const plName =
       typeof playlist === "string" ? playlist.trim().slice(0, 120) : "";
@@ -1708,6 +1739,32 @@ app.post("/api/vault/library", authMiddleware, async (req, res) => {
         completed = false;
         completedAt = null;
         break;
+      case "schedule": {
+        const day = toScheduleDay(scheduledForIn);
+        if (!day) {
+          return res
+            .status(400)
+            .json({ ok: false, message: "a valid day is required to schedule" });
+        }
+        scheduledFor = day;
+        scheduledAt = now;
+        watchAskedAt = null;
+        // Scheduling a video queues it, and re-planning clears a stale "watched" tick.
+        watchLater = true;
+        watchLaterAt = watchLaterAt || now;
+        completed = false;
+        completedAt = null;
+        break;
+      }
+      case "unschedule":
+        scheduledFor = null;
+        scheduledAt = null;
+        watchAskedAt = null;
+        break;
+      case "snooze_check":
+        // "Not yet" on the accountability prompt: stop asking until tomorrow.
+        watchAskedAt = now;
+        break;
       case "toggle_complete":
         completed = !completed;
         completedAt = completed ? now : null;
@@ -1756,6 +1813,9 @@ app.post("/api/vault/library", authMiddleware, async (req, res) => {
     set.playlists = playlists;
     set.completed = completed;
     set.completedAt = completedAt;
+    set.scheduledFor = scheduledFor;
+    set.scheduledAt = scheduledAt;
+    set.watchAskedAt = watchAskedAt;
 
     const doc = await VaultVideo.findOneAndUpdate(
       { userId, videoId },
@@ -1787,6 +1847,15 @@ app.post("/api/vault/library", authMiddleware, async (req, res) => {
         completedAt: doc.completedAt
           ? new Date(doc.completedAt).getTime()
           : null,
+        scheduledFor: doc.scheduledFor
+          ? new Date(doc.scheduledFor).getTime()
+          : null,
+        scheduledAt: doc.scheduledAt
+          ? new Date(doc.scheduledAt).getTime()
+          : null,
+        watchAskedAt: doc.watchAskedAt
+          ? new Date(doc.watchAskedAt).getTime()
+          : null,
       },
     });
   } catch (err) {
@@ -1795,6 +1864,66 @@ app.post("/api/vault/library", authMiddleware, async (req, res) => {
       ok: false,
       message: err instanceof Error ? err.message : "Library update failed",
     });
+  }
+});
+
+/** Email-reminder settings. The stored app password is never returned. */
+app.get("/api/notify/settings", authMiddleware, async (req, res) => {
+  try {
+    const user = await User.findOne({ userId: req.user.userId }).lean();
+    const n = user?.notify || {};
+    res.json({
+      ok: true,
+      enabled: Boolean(n.enabled),
+      email: n.email || user?.email || "",
+      hasPassword: Boolean(n.smtpPass),
+    });
+  } catch (err) {
+    res.status(500).json({ ok: false, message: err.message });
+  }
+});
+
+app.post("/api/notify/settings", authMiddleware, async (req, res) => {
+  try {
+    const { enabled, email, smtpPass, test } = req.body || {};
+    const set = {};
+    if (typeof enabled === "boolean") set["notify.enabled"] = enabled;
+    if (typeof email === "string") set["notify.email"] = email.trim().slice(0, 200);
+    // Empty password means "keep the existing one"; a non-empty value replaces it.
+    if (typeof smtpPass === "string" && smtpPass.length) {
+      set["notify.smtpPass"] = smtpPass.slice(0, 400);
+    }
+    if (Object.keys(set).length) {
+      await User.updateOne({ userId: req.user.userId }, { $set: set });
+    }
+    const user = await User.findOne({ userId: req.user.userId }).lean();
+
+    let message = "Saved";
+    if (test) {
+      const r = await sendTestEmail(user);
+      message = r.message;
+      if (!r.ok) return res.status(400).json({ ok: false, message });
+    }
+    res.json({
+      ok: true,
+      message,
+      enabled: Boolean(user?.notify?.enabled),
+      email: user?.notify?.email || "",
+      hasPassword: Boolean(user?.notify?.smtpPass),
+    });
+  } catch (err) {
+    res.status(500).json({ ok: false, message: err.message });
+  }
+});
+
+/** Send the "watch today" reminder immediately (used by the Send now button). */
+app.post("/api/notify/send-now", authMiddleware, async (req, res) => {
+  try {
+    const user = await User.findOne({ userId: req.user.userId }).lean();
+    const r = await sendReminderNow(user);
+    res.status(r.ok ? 200 : 400).json(r);
+  } catch (err) {
+    res.status(500).json({ ok: false, message: err.message });
   }
 });
 
@@ -1815,6 +1944,14 @@ function libraryActionMessage(action, playlist, doc) {
       return doc.watchLater ? "Added to Watch later" : "Removed from Watch later";
     case "unwatch_later":
       return "Removed from Watch later";
+    case "schedule":
+      return doc.scheduledFor
+        ? `Scheduled for ${new Date(doc.scheduledFor).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}`
+        : "Scheduled";
+    case "unschedule":
+      return "Removed from your schedule";
+    case "snooze_check":
+      return "We'll ask again tomorrow";
     case "add_playlist":
       return `Added to “${playlist}”`;
     case "toggle_playlist":
@@ -2161,6 +2298,37 @@ app.get("/api/library/playlists", authMiddleware, async (req, res) => {
       message: err instanceof Error ? err.message : "Playlists failed",
       playlists: [],
     });
+  }
+});
+
+// Personal revision links are separate from sources imported by the extension.
+app.post("/api/vault/:videoId/study-links", authMiddleware, async (req, res) => {
+  try {
+    const videoId = requireVideoId(req.params.videoId);
+    const url = new URL(String(req.body?.url || "").trim());
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.href.length > 2048) {
+      return res.status(400).json({ ok: false, message: "Enter a valid HTTP or HTTPS link" });
+    }
+    const label = String(req.body?.label || "").trim().slice(0, 160) || url.hostname;
+    const note = String(req.body?.note || "").trim().slice(0, 2000);
+    const link = { id: crypto.randomUUID(), url: url.href, label, note, createdAt: Date.now() };
+    const doc = await VaultVideo.findOneAndUpdate({ userId: req.user.userId, videoId }, { $push: { studyLinks: link } }, { new: true });
+    if (!doc) return res.status(404).json({ ok: false, message: "Video not found" });
+    res.json({ ok: true, link });
+  } catch (err) {
+    const { status, message } = clientError(err, "Enter a valid link");
+    res.status(status >= 500 && err instanceof TypeError ? 400 : status).json({ ok: false, message });
+  }
+});
+app.delete("/api/vault/:videoId/study-links/:linkId", authMiddleware, async (req, res) => {
+  try {
+    const videoId = requireVideoId(req.params.videoId);
+    const doc = await VaultVideo.findOneAndUpdate({ userId: req.user.userId, videoId }, { $pull: { studyLinks: { id: req.params.linkId } } }, { new: true });
+    if (!doc) return res.status(404).json({ ok: false, message: "Video not found" });
+    res.json({ ok: true });
+  } catch (err) {
+    const { status, message } = clientError(err, "Could not remove link");
+    res.status(status).json({ ok: false, message });
   }
 });
 
@@ -2980,6 +3148,9 @@ async function main() {
         : `[vault-api] AI off · set XAI_API_KEY in server/.env for Chat/Ask/Topics`
     );
   });
+
+  // Daily "watch today" reminder emails for users who opted in.
+  startNotifyLoop();
 }
 
 main().catch((e) => {

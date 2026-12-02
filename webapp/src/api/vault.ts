@@ -30,6 +30,7 @@ export async function libraryAction(
     videoUrl?: string;
     action: LibraryAction;
     playlist?: string;
+    scheduledFor?: number | null;
   }
 ): Promise<{ message: string; library?: LibraryState }> {
   const res = await apiFetch(session.url, "/api/vault/library", {
@@ -42,6 +43,7 @@ export async function libraryAction(
         opts.videoUrl || `https://www.youtube.com/watch?v=${opts.videoId}`,
       action: opts.action,
       playlist: opts.playlist,
+      scheduledFor: opts.scheduledFor,
     }),
   });
   const data = await res.json().catch(() => ({}));
@@ -435,4 +437,61 @@ export async function deleteScreenshot(
     message: data.message || "Shot deleted",
     remaining: data.remaining,
   };
+}
+
+// ---- Email reminder settings ----
+
+export interface NotifySettings {
+  enabled: boolean;
+  email: string;
+  hasPassword: boolean;
+}
+
+export async function fetchNotifySettings(
+  session: Session
+): Promise<NotifySettings> {
+  const res = await apiFetch(session.url, "/api/notify/settings", {
+    token: session.token,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.ok === false) {
+    throw new Error(data.message || "Could not load reminder settings");
+  }
+  return {
+    enabled: Boolean(data.enabled),
+    email: data.email || "",
+    hasPassword: Boolean(data.hasPassword),
+  };
+}
+
+export async function saveNotifySettings(
+  session: Session,
+  opts: { enabled?: boolean; email?: string; smtpPass?: string; test?: boolean }
+): Promise<{ message: string } & NotifySettings> {
+  const res = await apiFetch(session.url, "/api/notify/settings", {
+    method: "POST",
+    token: session.token,
+    body: JSON.stringify(opts),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.ok === false) {
+    throw new Error(data.message || "Could not save reminder settings");
+  }
+  return {
+    message: data.message || "Saved",
+    enabled: Boolean(data.enabled),
+    email: data.email || "",
+    hasPassword: Boolean(data.hasPassword),
+  };
+}
+
+export async function sendReminderNow(
+  session: Session
+): Promise<{ ok: boolean; message: string }> {
+  const res = await apiFetch(session.url, "/api/notify/send-now", {
+    method: "POST",
+    token: session.token,
+  });
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok && data.ok !== false, message: data.message || "" };
 }

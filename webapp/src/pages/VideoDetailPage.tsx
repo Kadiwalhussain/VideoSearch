@@ -25,7 +25,7 @@ import {
   ytThumb,
   ytWatchUrl,
 } from "../lib/format";
-import { shotSrc } from "../api/client";
+import { apiFetch, shotSrc } from "../api/client";
 import { resumeInfo } from "../lib/vaultSelectors";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { EmptyState } from "../components/EmptyState";
@@ -104,6 +104,7 @@ export function VideoDetailPage() {
     saveBio,
     loading,
     recordView,
+    refresh,
   } = useVault();
   const { session } = useSession();
   const { confirm, toast } = useDialog();
@@ -113,6 +114,10 @@ export function VideoDetailPage() {
     "marks"
   );
   const [busy, setBusy] = useState(false);
+  const [linkUrl, setLinkUrl] = useState("");
+  const [linkLabel, setLinkLabel] = useState("");
+  const [linkNote, setLinkNote] = useState("");
+  const [linkBusy, setLinkBusy] = useState(false);
   const [bioEdit, setBioEdit] = useState(false);
   const [bioDraft, setBioDraft] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
@@ -302,14 +307,14 @@ export function VideoDetailPage() {
                 return (
                   <a
                     className="btn-glow sm"
-                    href={ytWatchUrl(videoId, p.videoUrl, Math.max(0, r.position - 2))}
+                    href={ytWatchUrl(videoId, p.videoUrl, Math.max(0, r.position - 15))}
                     target="_blank"
                     rel="noreferrer"
                     title={r.duration ? `${Math.round(r.pct)}% watched` : undefined}
                     onClick={() => recordView(videoId)}
                   >
                     <Coffee size={14} />{" "}
-                    {r.isBreak ? "Resume break" : "Resume"} at {formatTime(r.position)}
+                    {r.isBreak ? "Resume break" : "Resume (rewind 15s)"} at {formatTime(r.position)}
                     {r.duration ? ` / ${formatTime(r.duration)}` : ""}
                   </a>
                 );
@@ -378,6 +383,45 @@ export function VideoDetailPage() {
           </div>
         </div>
       </div>
+
+      <section className="glass-card pad video-review-overview">
+        <div className="card-head"><h3>Review this video</h3><Link className="link-btn" to={`/study?video=${encodeURIComponent(videoId)}`}>Study these notes</Link></div>
+        <p>Revisit your moments, captured frames, and study links together.</p>
+        <div className="video-review-timeline">
+          {[...marks.filter((h) => !h.screenshotId).map((h) => ({ id: `mark-${h.id}`, time: h.startTime, text: h.note || "Saved moment", shot: undefined as typeof shots[number] | undefined })), ...shots.map((shot) => ({ id: `shot-${shot.id}`, time: shot.videoTime, text: shot.note || "Captured frame", shot }))].sort((a, b) => a.time - b.time).map((item) => (
+            <a className="video-review-item" key={item.id} href={ytWatchUrl(videoId, p.videoUrl, item.time)} target="_blank" rel="noreferrer">
+              {item.shot ? <img src={shotSrc(videoId, item.shot, session?.token)} alt="" loading="lazy" /> : null}
+              <span><strong>{formatTime(item.time)}</strong><span>{item.text}</span></span>
+            </a>
+          ))}
+          {!marks.length && !shots.length ? <div className="video-review-empty"><p>No saved moments yet. Mark a moment or capture a frame on YouTube to start your review.</p><a href={ytWatchUrl(videoId, p.videoUrl)} target="_blank" rel="noreferrer" className="btn-notes">Open on YouTube <ExternalLink size={14} /></a></div> : null}
+        </div>
+      </section>
+
+      <section className="glass-card pad revision-links">
+        <div className="card-head"><h3><Link2 size={17} /> Study links</h3></div>
+        <p>Keep ChatGPT, Claude, and other resources with this video for your next revision. Shared chat links may be accessible to anyone with the link.</p>
+        <form className="revision-link-form" onSubmit={async (e) => {
+          e.preventDefault(); if (!session) return; setLinkBusy(true);
+          try {
+            const response = await apiFetch(session.url, `/api/vault/${encodeURIComponent(videoId)}/study-links`, { method: "POST", token: session.token, body: JSON.stringify({ url: linkUrl, label: linkLabel, note: linkNote }) });
+            const data = await response.json(); if (!response.ok) throw new Error(data.message || "Could not save link");
+            setLinkUrl(""); setLinkLabel(""); setLinkNote(""); await refresh({ force: true }); toast("Study link saved", "success");
+          } catch (error) { toast(error instanceof Error ? error.message : "Could not save link", "error"); } finally { setLinkBusy(false); }
+        }}>
+          <label>Link<input type="url" required placeholder="https://chatgpt.com/share/…" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} /></label>
+          <label>Title<input placeholder="e.g. Neural networks explained" value={linkLabel} onChange={(e) => setLinkLabel(e.target.value)} maxLength={160} /></label>
+          <label>What did you learn? <span>(optional)</span><input placeholder="A short reminder for revision" value={linkNote} onChange={(e) => setLinkNote(e.target.value)} maxLength={2000} /></label>
+          <button className="btn-glow" disabled={linkBusy}>{linkBusy ? "Saving…" : "Save study link"}</button>
+        </form>
+        {(p.studyLinks || []).map((link) => <div className="revision-link-row" key={link.id}>
+          <div><a href={link.url} target="_blank" rel="noopener noreferrer">{link.label} <ExternalLink size={13} /></a>{link.note ? <p>{link.note}</p> : null}</div>
+          <button type="button" className="btn-notes" disabled={linkBusy} onClick={async () => {
+            if (!session || !await confirm({ title: "Remove study link?", message: "This removes the link from your vault. The original conversation will not be deleted." })) return;
+            setLinkBusy(true); try { const response = await apiFetch(session.url, `/api/vault/${encodeURIComponent(videoId)}/study-links/${encodeURIComponent(link.id)}`, { method: "DELETE", token: session.token }); if (!response.ok) throw new Error("Could not remove link"); await refresh({ force: true }); } catch (error) { toast(error instanceof Error ? error.message : "Could not remove link", "error"); } finally { setLinkBusy(false); }
+          }} aria-label={`Remove ${link.label}`}><Trash2 size={15} /></button>
+        </div>)}
+      </section>
 
       <div className="detail-tabs-bar" role="tablist">
         <button

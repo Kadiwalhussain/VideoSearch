@@ -3209,6 +3209,49 @@ export const VSA_STYLES = `
   #videosearch-ai-panel .vsa-input { font-size: 16px; }
 }
 
+/* A visual collection for reviewing the video after watching. */
+#videosearch-ai-panel .vsa-confused-add { width:100%; padding:9px; border:1px solid rgba(145,172,248,.25); border-radius:10px; background:rgba(117,151,240,.09); color:#bfceff; font:600 12px inherit; cursor:pointer; }
+#videosearch-ai-panel .vsa-confused-add:hover { background:rgba(117,151,240,.18); }
+#videosearch-ai-panel .vsa-hl-pane { gap: 14px; padding-bottom: 12px; }
+#videosearch-ai-panel .vsa-hl-head { align-items: flex-start; padding: 4px 2px; }
+#videosearch-ai-panel .vsa-hl-title { font-size: 17px; font-weight: 750; letter-spacing: -.035em; }
+#videosearch-ai-panel .vsa-hl-sub { margin-top: 4px; font-size: 11px; }
+#videosearch-ai-panel .vsa-hl-actions-bar { gap: 8px; }
+#videosearch-ai-panel .vsa-hl-add,
+#videosearch-ai-panel .vsa-ss-add { min-height: 38px; border-radius: 10px; font-weight: 700; }
+#videosearch-ai-panel .vsa-review-bucket { padding: 14px; border-radius: 15px; border: 1px solid rgba(155,177,221,.16); background: #151d2a; }
+#videosearch-ai-panel .vsa-review-head { display: flex; justify-content: space-between; margin-bottom: 12px; }
+#videosearch-ai-panel .vsa-review-title { display: flex; align-items: center; gap: 7px; color: #edf2fb; font-size: 13px; font-weight: 750; }
+#videosearch-ai-panel .vsa-review-title .vsa-sec-ico { color: #a9bfff; }
+#videosearch-ai-panel .vsa-review-head p { color: #9baac0; margin: 4px 0 0; font-size: 11px; }
+#videosearch-ai-panel .vsa-ss-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 9px; max-height: none; overflow: visible; padding: 0; }
+#videosearch-ai-panel .vsa-ss-empty { grid-column: 1 / -1; min-height: 70px; border-color: rgba(170,190,230,.18); background: rgba(12,19,31,.35); }
+#videosearch-ai-panel .vsa-ss-row { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden; border-radius: 10px; background: #101722; border-color: rgba(170,190,230,.14); }
+#videosearch-ai-panel .vsa-ss-row:hover { background: #131e2d; border-color: rgba(145,172,248,.45); }
+#videosearch-ai-panel .vsa-ss-thumb { width: 100%; height: auto; aspect-ratio: 16 / 9; border: 0; border-radius: 0; }
+#videosearch-ai-panel .vsa-ss-mid { padding: 8px; gap: 7px; }
+#videosearch-ai-panel .vsa-ss-top { padding-right: 20px; }
+#videosearch-ai-panel .vsa-ss-time { color: #bed0ff; background: rgba(112,145,235,.17); font-family: inherit; }
+#videosearch-ai-panel .vsa-ss-note { padding: 7px; background: rgba(255,255,255,.04); border-color: rgba(170,190,230,.1); }
+#videosearch-ai-panel .vsa-ss-del { position: absolute; right: 7px !important; top: 6px !important; bottom: auto !important; background: rgba(13,20,32,.85); border-radius: 7px; }
+#videosearch-ai-panel .vsa-hl-section-title { margin: 5px 2px 0; color: #dce5f4; font-size: 13px; letter-spacing: 0; text-transform: none; }
+#videosearch-ai-panel .vsa-hl-item { border-radius: 12px; }
+#videosearch-ai-panel .vsa-ss-thumb:focus-visible, #videosearch-ai-panel .vsa-ss-time:focus-visible, #videosearch-ai-panel .vsa-ss-del:focus-visible { outline: 2px solid #a9bfff; outline-offset: -2px; }
+/* In-panel guide: readable in the narrow YouTube sidebar. */
+#videosearch-ai-panel .vsa-guide-intro { padding: 10px 2px 14px; }
+#videosearch-ai-panel .vsa-guide-kicker { color: #a9bfff; font-size: 11px; font-weight: 700; }
+#videosearch-ai-panel .vsa-guide-intro h2 { margin: 7px 0; color: #f0f4fb; font-size: 20px; line-height: 1.2; letter-spacing: -.035em; }
+#videosearch-ai-panel .vsa-guide-intro p { margin: 0; color: #aab8ca; font-size: 12px; line-height: 1.5; }
+#videosearch-ai-panel .vsa-guide-list { display: grid; gap: 8px; padding-bottom: 12px; }
+#videosearch-ai-panel .vsa-guide-list details { border: 1px solid rgba(170,190,230,.16); border-radius: 11px; background: #151f2d; overflow: hidden; }
+#videosearch-ai-panel .vsa-guide-list summary { cursor: pointer; padding: 13px; color: #eef3fc; font-size: 12.5px; font-weight: 700; }
+#videosearch-ai-panel .vsa-guide-list details > div { padding: 0 13px 14px; color: #b4c1d2; font-size: 12px; line-height: 1.6; }
+#videosearch-ai-panel .vsa-guide-list p { margin: 8px 0; }
+#videosearch-ai-panel .vsa-guide-list ol { margin: 0; padding-left: 18px; }
+#videosearch-ai-panel .vsa-guide-list li { margin: 6px 0; }
+#videosearch-ai-panel .vsa-guide-list strong { color: #edf2fb; }
+#videosearch-ai-panel .vsa-guide-list button { margin: 6px 4px 0 0; padding: 7px 10px; border: 1px solid rgba(145,172,248,.3); border-radius: 8px; color: #c5d4ff; background: rgba(117,151,240,.12); cursor: pointer; font: inherit; font-weight: 700; }
+#videosearch-ai-panel .vsa-guide-list summary:focus-visible, #videosearch-ai-panel .vsa-guide-list button:focus-visible { outline: 2px solid #a9bfff; outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) {
   #videosearch-ai-panel *,
   #videosearch-ai-root.is-collapsed #videosearch-ai-panel {

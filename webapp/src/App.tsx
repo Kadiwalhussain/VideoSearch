@@ -20,6 +20,7 @@ const named = <K extends string>(
 
 const LibraryPage = named(() => import("./pages/LibraryPage"), "LibraryPage");
 const WatchLaterPage = named(() => import("./pages/WatchLaterPage"), "WatchLaterPage");
+const SchedulePage = named(() => import("./pages/SchedulePage"), "SchedulePage");
 const PlaylistsPage = named(() => import("./pages/PlaylistsPage"), "PlaylistsPage");
 const PlaylistDetailPage = named(() => import("./pages/PlaylistDetailPage"), "PlaylistDetailPage");
 const SearchPage = named(() => import("./pages/SearchPage"), "SearchPage");
@@ -78,6 +79,7 @@ function AppRoutes() {
         <Route index element={<DashboardPage />} />
         <Route path="library" element={<LibraryPage />} />
         <Route path="watch-later" element={<WatchLaterPage />} />
+        <Route path="schedule" element={<SchedulePage />} />
         <Route path="playlists" element={<PlaylistsPage />} />
         <Route path="playlists/:name" element={<PlaylistDetailPage />} />
         <Route path="search" element={<SearchPage />} />

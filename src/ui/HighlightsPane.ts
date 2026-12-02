@@ -31,6 +31,7 @@ export interface PlaylistOption {
 export interface HighlightsPaneHandlers {
   onAddHighlight: () => void;
   onCaptureFrame: () => void;
+  onFlagConfusion: () => void;
   onSeek: (seconds: number) => void;
   onUpdateNote: (id: string, note: string) => void;
   onDelete: (id: string) => void;
@@ -83,10 +84,10 @@ export class HighlightsPane {
     this.root.innerHTML = `
       <div class="vsa-hl-head">
         <div class="vsa-hl-head-text">
-          <div class="vsa-hl-title">Notes</div>
+          <div class="vsa-hl-title">Your collection</div>
           <div class="vsa-hl-sub">
-            <span class="vsa-hl-count">0</span> marks ·
-            <span class="vsa-ss-count">0</span> shots
+            <span class="vsa-hl-count">0</span> moments ·
+            <span class="vsa-ss-count">0</span> captures
           </div>
         </div>
         <div class="vsa-cloud-pill" data-cloud-state="idle" title="Cloud vault status">
@@ -141,13 +142,15 @@ export class HighlightsPane {
         </button>
       </div>
 
-      <div class="vsa-ss-section-title">
-        <span class="vsa-sec-ico" data-sec-cam></span> Screenshots
-      </div>
-      <div class="vsa-ss-grid"></div>
+      <button type="button" class="vsa-confused-add">? &nbsp; Flag a confusing moment</button>
+
+      <section class="vsa-review-bucket" aria-label="Captured frames">
+        <div class="vsa-review-head"><div><div class="vsa-review-title"><span class="vsa-sec-ico" data-sec-cam></span> Captured frames</div><p>Your visual notes from this video</p></div></div>
+        <div class="vsa-ss-grid"></div>
+      </section>
 
       <div class="vsa-hl-section-title">
-        <span class="vsa-sec-ico" data-sec-mark></span> Marks &amp; notes
+        <span class="vsa-sec-ico" data-sec-mark></span> Moments &amp; notes
       </div>
       <div class="vsa-hl-empty" hidden>
         <div class="vsa-hl-empty-ico" data-empty-ico></div>
@@ -197,6 +200,7 @@ export class HighlightsPane {
       e.stopPropagation();
       this.handlers.onAddHighlight();
     });
+    this.root.querySelector(".vsa-confused-add")?.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); this.handlers.onFlagConfusion(); });
     this.root.querySelector(".vsa-ss-add")?.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -678,7 +682,7 @@ export class HighlightsPane {
     if (!this.shots.length) {
       this.shotsEl.innerHTML = `<div class="vsa-ss-empty">
         <span class="vsa-ss-empty-ico">${iconHtml("camera", 16)}</span>
-        Capture a frame with the blue camera on the video.
+        Your captures will appear here. Use Shot to save a frame.
       </div>`;
       this.emptyEl.hidden = this.items.length > 0;
       return;
@@ -700,6 +704,7 @@ export class HighlightsPane {
     thumbBtn.type = "button";
     thumbBtn.className = "vsa-ss-thumb";
     thumbBtn.title = `Jump to ${formatTimestamp(s.videoTime)}`;
+    thumbBtn.setAttribute("aria-label", `Jump to captured frame at ${formatTimestamp(s.videoTime)}`);
     const img = document.createElement("img");
     img.src = s.dataUrl || s.cloudUrl || "";
     img.alt = "";
@@ -741,7 +746,8 @@ export class HighlightsPane {
     const note = document.createElement("input");
     note.type = "text";
     note.className = "vsa-ss-note";
-    note.placeholder = "Add a note…";
+    note.placeholder = "Add a thought…";
+    note.setAttribute("aria-label", `Note for capture at ${formatTimestamp(s.videoTime)}`);
     note.value = s.note || "";
     let t: number | null = null;
     note.addEventListener("input", () => {
@@ -772,6 +778,7 @@ export class HighlightsPane {
     del.type = "button";
     del.className = "vsa-ss-del";
     del.title = "Delete screenshot";
+    del.setAttribute("aria-label", `Delete capture at ${formatTimestamp(s.videoTime)}`);
     del.innerHTML = iconHtml("trash", 13);
     del.addEventListener("click", (e) => {
       e.preventDefault();

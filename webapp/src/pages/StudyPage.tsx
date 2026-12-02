@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   CheckCircle2,
   ExternalLink,
@@ -40,6 +40,8 @@ function inTime(ms: number): string {
 }
 
 export function StudyPage() {
+  const [params] = useSearchParams();
+  const videoFilter = params.get("video") || "";
   const { session } = useSession();
   const { rows } = useVault();
   const [queue, setQueue] = useState<StudyQueue | null>(null);
@@ -55,12 +57,12 @@ export function StudyPage() {
     try {
       const q = await fetchStudyQueue(session);
       setQueue(q);
-      setCards(q.cards);
+      setCards(videoFilter ? q.cards.filter((card) => card.videoId === videoFilter) : q.cards);
       setRevealed(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load study queue");
     }
-  }, [session]);
+  }, [session, videoFilter]);
 
   useEffect(() => {
     void load();
@@ -130,9 +132,24 @@ export function StudyPage() {
           <GraduationCap size={22} /> Study
         </h1>
         <p className="view-sub">
-          Your notes become flashcards. Review a few each day and they stick.
+          Your notes become flashcards. Review your saved moments at your own pace.
         </p>
       </header>
+
+      <section className="glass-card pad study-resources">
+        <div className="card-head"><h3>Your revision library</h3><Link className="link-btn" to="/library">Browse videos</Link></div>
+        <p>Open a video to revisit its notes, screenshots, and saved conversations.</p>
+        {rows.filter((row) => (row.payload?.studyLinks || []).length > 0).length ? (
+          <div className="study-resource-list">{rows.filter((row) => (row.payload?.studyLinks || []).length > 0).map((row) => (
+            <div className="study-resource-row" key={row.video_id}>
+              <Link to={`/video/${row.video_id}`}><strong>{row.payload?.videoTitle || row.video_id}</strong></Link>
+              <div>{(row.payload?.studyLinks || []).map((link) => <a key={link.id} href={link.url} target="_blank" rel="noopener noreferrer">{link.label} <ExternalLink size={12} /></a>)}</div>
+            </div>
+          ))}</div>
+        ) : <p>No study links yet. Open a video in your library to save a conversation or resource.</p>}
+      </section>
+
+      {videoFilter ? <p className="view-sub">Showing due cards for this video. <Link className="link-btn" to="/study">Show all videos</Link></p> : null}
 
       {counts ? (
         <div className="study-stats">
@@ -170,7 +187,7 @@ export function StudyPage() {
       {queue && counts && counts.total === 0 ? (
         <EmptyState
           icon={GraduationCap}
-          title="No cards yet"
+          title={videoFilter ? "No cards due for this video" : "No cards yet"}
           sub="Every mark with a note becomes a card. Mark a moment on YouTube and write what you learned."
         />
       ) : null}
@@ -178,7 +195,7 @@ export function StudyPage() {
       {queue && counts && counts.total > 0 && !card ? (
         <div className="study-done glass-card pad">
           <CheckCircle2 size={36} />
-          <h2>All done for today</h2>
+          <h2>{videoFilter ? "No more due cards for this video" : "All done for today"}</h2>
           <p>
             {doneThisSession
               ? `You reviewed ${doneThisSession} card${doneThisSession === 1 ? "" : "s"}. `

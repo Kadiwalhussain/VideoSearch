@@ -521,9 +521,9 @@ function placeCollapsed(wrap: HTMLElement): void {
   if (topRect) {
     setFixedBox(
       wrap,
-      Math.min(maxTop, Math.max(margin, topRect.bottom + 8)),
-      Math.min(maxLeft, Math.max(margin, topRect.left)),
-      "below-row"
+      Math.min(maxTop, Math.max(margin, topRect.top)),
+      Math.min(maxLeft, Math.max(margin, topRect.right - pillW)),
+      "row-fallback"
     );
     return;
   }
@@ -535,8 +535,8 @@ function placeCollapsed(wrap: HTMLElement): void {
   if (playerRect) {
     setFixedBox(
       wrap,
-      Math.min(maxTop, Math.max(margin, playerRect.bottom + 8)),
-      Math.min(maxLeft, Math.max(margin, playerRect.left)),
+      Math.min(maxTop, Math.max(margin, playerRect.top + 12)),
+      Math.min(maxLeft, Math.max(margin, playerRect.right - pillW - 12)),
       "player"
     );
     return;
@@ -559,6 +559,75 @@ function seekTo(seconds: number): void {
   });
 }
 
+const COLLECTION_ID = "vsa-video-collection";
+
+/** A separate, per-video review shelf underneath the YouTube player. */
+function renderVideoCollection(videoId: string, shots: VideoScreenshot[]): void {
+  if (activeVideoId !== videoId) return;
+  const below = document.querySelector<HTMLElement>("ytd-watch-flexy #primary #below");
+  if (!below) return;
+  let host = document.getElementById(COLLECTION_ID);
+  if (!host) {
+    host = document.createElement("section");
+    host.id = COLLECTION_ID;
+    host.setAttribute("aria-label", "VideoSearch captures for this video");
+    host.attachShadow({ mode: "open" });
+  }
+  if (host.parentElement !== below || below.firstElementChild !== host) below.prepend(host);
+  const root = host.shadowRoot!;
+  root.replaceChildren();
+  const style = document.createElement("style");
+  style.textContent = `
+    :host{display:block;margin:16px 0;font-family:YouTube Sans,Roboto,Arial,sans-serif;color:#eff3fb}
+    *{box-sizing:border-box}.shelf{border:1px solid #344258;border-radius:18px;background:#151e2c;padding:20px;box-shadow:0 12px 32px #0002}
+    .head{display:flex;justify-content:space-between;align-items:center;gap:12px}.head h2{font-size:17px;letter-spacing:-.02em;margin:0;font-weight:700}.head p{margin:5px 0 0;color:#a7b5c9;font-size:13px}.count{color:#c5d5ff;background:#283957;border-radius:20px;padding:6px 10px;font-size:12px;white-space:nowrap}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:17px}.card{overflow:hidden;background:#101722;border:1px solid #344258;border-radius:12px}.image{display:block;width:100%;aspect-ratio:16/9;padding:0;border:0;background:#080c13;cursor:pointer}.image img{width:100%;height:100%;object-fit:cover;display:block}.image:hover img{opacity:.85}.body{padding:11px}.time{border:0;padding:0;background:none;color:#b2c7ff;font-weight:700;font-size:12px;cursor:pointer}.note{margin:7px 0 0;color:#d3ddeb;font-size:12px;line-height:1.45;overflow-wrap:anywhere}.empty{margin:16px 0 0;padding:22px;border:1px dashed #3c4e6a;border-radius:12px;color:#a7b5c9;font-size:13px}.image:focus-visible,.time:focus-visible{outline:2px solid #adc4ff;outline-offset:-2px}
+    @media(max-width:500px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.shelf{padding:15px}}
+  `;
+  root.appendChild(style);
+  const shelf = document.createElement("div"); shelf.className = "shelf";
+  const head = document.createElement("div"); head.className = "head";
+  const copy = document.createElement("div");
+  const title = document.createElement("h2"); title.textContent = "Your video collection";
+  const subtitle = document.createElement("p"); subtitle.textContent = "Your notes and captured frames in timeline order";
+  copy.append(title, subtitle);
+  const notes = (sessionHighlights.get(videoId) ?? []).filter((h) => !h.screenshotId);
+  const count = document.createElement("span"); count.className = "count"; count.textContent = `${shots.length + notes.length} saved`;
+  head.append(copy, count); shelf.appendChild(head);
+  if (!shots.length && !notes.length) {
+    const empty = document.createElement("p"); empty.className = "empty"; empty.textContent = "Use Mark or Shot on the player to save a moment here."; shelf.appendChild(empty);
+  } else {
+    const grid = document.createElement("div"); grid.className = "grid";
+    const entries = [
+      ...shots.map((shot) => ({ time: shot.videoTime, shot, highlight: undefined as VideoHighlight | undefined })),
+      ...notes.map((highlight) => ({ time: highlight.startTime, highlight, shot: undefined as VideoScreenshot | undefined })),
+    ].sort((a, b) => a.time - b.time);
+    for (const entry of entries) {
+      if (entry.highlight) {
+        const card = document.createElement("article"); card.className = "card";
+        const body = document.createElement("div"); body.className = "body";
+        const time = document.createElement("button"); time.type = "button"; time.className = "time"; time.textContent = formatCollectionTime(entry.time); time.addEventListener("click", () => seekTo(entry.time));
+        const note = document.createElement("p"); note.className = "note"; note.textContent = entry.highlight.note?.trim() || "Saved moment"; body.append(time, note); card.appendChild(body); grid.appendChild(card); continue;
+      }
+      const shot = entry.shot!;
+      const card = document.createElement("article"); card.className = "card";
+      const image = document.createElement("button"); image.type = "button"; image.className = "image"; image.setAttribute("aria-label", `Play from ${formatCollectionTime(shot.videoTime)}`);
+      const img = document.createElement("img"); img.src = shot.dataUrl || shot.cloudUrl || ""; img.alt = ""; img.loading = "lazy"; image.appendChild(img); image.addEventListener("click", () => seekTo(shot.videoTime));
+      const body = document.createElement("div"); body.className = "body";
+      const time = document.createElement("button"); time.type = "button"; time.className = "time"; time.textContent = formatCollectionTime(shot.videoTime); time.addEventListener("click", () => seekTo(shot.videoTime)); body.appendChild(time);
+      if (shot.note?.trim()) { const note = document.createElement("p"); note.className = "note"; note.textContent = shot.note; body.appendChild(note); }
+      card.append(image, body); grid.appendChild(card);
+    }
+    shelf.appendChild(grid);
+  }
+  root.appendChild(shelf);
+}
+function formatCollectionTime(seconds: number): string {
+  const n = Math.max(0, Math.floor(seconds || 0));
+  const hours = Math.floor(n / 3600); const minutes = Math.floor(n / 60) % 60; const secs = n % 60;
+  return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}` : `${minutes}:${String(secs).padStart(2, "0")}`;
+}
+
 async function paintHighlights(
   videoId: string,
   panel: SearchPanel,
@@ -573,6 +642,7 @@ async function paintHighlights(
 
   const shots = sessionScreenshots.get(videoId) ?? [];
   panel.setScreenshots(shots);
+  renderVideoCollection(videoId, shots);
 
   const { setTimelineHighlights } = await import(
     "../player/timelineHighlights"
@@ -690,6 +760,18 @@ async function addHighlightAtNow(
   }
 }
 
+async function flagConfusingMoment(videoId: string, panel: SearchPanel): Promise<void> {
+  try {
+    const { getCurrentTime, getDuration } = await import("../player/seekTo");
+    const { addHighlightWithMeta } = await import("../zx/highlightsStore");
+    const time = getCurrentTime(); const duration = getDuration();
+    const result = await addHighlightWithMeta(videoId, { startTime: time, endTime: duration > 0 ? Math.min(duration, time + 2.5) : time + 2.5, note: "Needs review: ", color: "#91acf8" });
+    await paintHighlights(videoId, panel, result.list);
+    panel.setVaultSyncMessage("Flag saved locally");
+    await flushSyncToVault(videoId, panel);
+  } catch (error) { panel.setVaultSyncMessage(error instanceof Error ? error.message : "Could not save flag", true); }
+}
+
 async function captureFrameNow(
   videoId: string,
   panel: SearchPanel
@@ -752,6 +834,7 @@ async function captureFrameNow(
     );
     sessionScreenshots.set(videoId, nextShots);
     panel.appendScreenshot(shot);
+    renderVideoCollection(videoId, nextShots);
     window.setTimeout(() => panel.flashScreenshot(shotId), 40);
     panel.setVaultSyncMessage(
       note ? "Screenshot + note saved" : "Screenshot saved to Notes"
@@ -938,6 +1021,7 @@ async function flushSyncToVault(
       screenshots,
       sourceLinks,
       watched: pageMatchesVideo(videoId),
+      durationSec: await currentDurationSec(videoId),
     });
     const warn = Boolean(result.offlineQueued) || !result.ok;
     panel.setVaultSyncMessage(
@@ -1209,6 +1293,22 @@ async function runLibraryAction(
   }
 }
 
+/**
+ * The player's reported length, but only when the page is actually showing
+ * this video — otherwise we'd stamp one video's duration onto another. Returns
+ * 0 when unknown; the vault treats 0 as "leave the stored value alone".
+ */
+async function currentDurationSec(videoId: string): Promise<number> {
+  try {
+    const { pageMatchesVideo } = await import("../youtube/collectSources");
+    if (!pageMatchesVideo(videoId)) return 0;
+    const { getDuration } = await import("../player/seekTo");
+    return getDuration();
+  } catch {
+    return 0;
+  }
+}
+
 async function syncVaultCloud(
   videoId: string,
   panel: SearchPanel
@@ -1236,6 +1336,7 @@ async function syncVaultCloud(
       screenshots,
       sourceLinks: sourceLinks.length ? sourceLinks : undefined,
       watched: pageMatchesVideo(videoId),
+      durationSec: await currentDurationSec(videoId),
     });
     panel.setVaultSyncMessage(result.message, !result.ok);
     // Refresh shot badges after sync (cloud URLs may update)
@@ -1446,6 +1547,7 @@ async function saveDescriptionLinksToVault(
       bioText: bio.text,
       bioMarkdown: bio.markdown,
       watched: pageMatchesVideo(videoId),
+      durationSec: await currentDurationSec(videoId),
     });
 
     if (result.ok) {
@@ -2095,6 +2197,7 @@ function mountPanel(videoId: string): void {
       onCaptureFrame: () => {
         void captureFrameNow(videoId, panel);
       },
+      onFlagConfusion: () => { void flagConfusingMoment(videoId, panel); },
       onSyncCloud: () => {
         void (async () => {
           await flushSyncToVault(videoId, panel);
@@ -2313,6 +2416,9 @@ function mountPanel(videoId: string): void {
     activePanel = panel;
     activeVideoId = videoId;
     touchRecentVideo(videoId);
+    for (const delay of [500, 1500, 3500]) {
+      window.setTimeout(() => renderVideoCollection(videoId, sessionScreenshots.get(videoId) ?? []), delay);
+    }
 
     wrap.appendChild(panel.root);
     wrap.classList.add("is-collapsed");
@@ -2354,6 +2460,7 @@ function removePanel(force = false): void {
   if (!force && activePanel?.isInputFocused()) return;
   stopGuestTicker();
   removeActionsSlot();
+  document.getElementById(COLLECTION_ID)?.remove();
   document.getElementById(ROOT_ID)?.remove();
   destroyActivePanel();
   activeVideoId = null;
@@ -2397,6 +2504,7 @@ function injectOrUpdate(): void {
         timelineReady = false;
       }
       removeActionsSlot();
+      document.getElementById(COLLECTION_ID)?.remove();
       document.getElementById(ROOT_ID)?.remove();
       destroyActivePanel();
       activeVideoId = null;
@@ -2437,6 +2545,9 @@ function ensureUi(): void {
     return;
   }
   const wrap = document.getElementById(ROOT_ID);
+  if (activeVideoId && !document.getElementById(COLLECTION_ID)) {
+    renderVideoCollection(activeVideoId, sessionScreenshots.get(activeVideoId) ?? []);
+  }
   if (wrap?.classList.contains("is-collapsed")) placeCollapsed(wrap);
 }
 
@@ -2501,7 +2612,7 @@ function startWatchers(): void {
     new MutationObserver(() => {
       // YouTube rebuilds watch chrome constantly. Remount if our node vanished;
       // otherwise just keep the collapsed pill aligned.
-      if (isWatchPage() && rootMissing()) {
+      if (isWatchPage() && (rootMissing() || (activeVideoId && !document.getElementById(COLLECTION_ID)))) {
         onUrlMaybeChanged();
         return;
       }

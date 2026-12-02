@@ -127,10 +127,10 @@ export function NotesPage() {
       <header className="notes-page-head">
         <div className="notes-page-title">
           <h1>
-            <Highlighter size={22} /> Notes
+            <Highlighter size={22} /> Your notes
           </h1>
           <p className="view-sub">
-            {uniqueNotes.length} mark{uniqueNotes.length === 1 ? "" : "s"}
+            Your ideas, connected to the moment. {uniqueNotes.length} mark{uniqueNotes.length === 1 ? "" : "s"}
             {written ? ` · ${written} with text` : ""}
             {videoCount ? ` · ${videoCount} video${videoCount === 1 ? "" : "s"}` : ""}
           </p>

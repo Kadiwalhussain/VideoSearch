@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import {
   Bookmark,
+  CalendarClock,
   Clock,
   Coffee,
   Play,
@@ -10,6 +11,7 @@ import {
   StickyNote,
   Trash2,
 } from "lucide-react";
+import { SchedulePicker } from "./SchedulePicker";
 import { activityLabel, formatTime, ytThumb, ytWatchUrl } from "../lib/format";
 import { resumeInfo } from "../lib/vaultSelectors";
 import type { VaultRow } from "../types";
@@ -42,14 +44,18 @@ function VideoCardBase({
   showRemoveWatchLater,
   playlistName,
   showDelete = false,
+  showSchedule = false,
 }: {
   row: VaultRow;
   showRemoveWatchLater?: boolean;
   playlistName?: string;
   /** Show delete control (history / library). */
   showDelete?: boolean;
+  /** Show the "schedule a day to watch" control. */
+  showSchedule?: boolean;
 }) {
-  const { libraryAction, playlistNames, deleteVideo, recordView } = useVault();
+  const { libraryAction, playlistNames, deleteVideo, recordView, scheduleVideo } =
+    useVault();
   const { session } = useSession();
   const { confirm, toast } = useDialog();
   const p = row.payload || {};
@@ -59,6 +65,7 @@ function VideoCardBase({
   const noted = (p.highlights || []).filter((h) => h.note?.trim()).length;
   const [busy, setBusy] = useState(false);
   const [plOpen, setPlOpen] = useState(false);
+  const [schedAnchor, setSchedAnchor] = useState<DOMRect | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [newPl, setNewPl] = useState("");
   const [menuPos, setMenuPos] = useState({ top: 0, left: 0 });
@@ -257,6 +264,20 @@ function VideoCardBase({
             >
               <Clock size={15} strokeWidth={2} />
             </button>
+            {showSchedule ? (
+              <button
+                type="button"
+                className={`v-bar-ico ${p.scheduledFor ? "is-on" : ""}`}
+                disabled={busy}
+                title={p.scheduledFor ? "Reschedule" : "Schedule to watch"}
+                aria-label="Schedule to watch"
+                onClick={(e) =>
+                  setSchedAnchor(e.currentTarget.getBoundingClientRect())
+                }
+              >
+                <CalendarClock size={15} strokeWidth={2} />
+              </button>
+            ) : null}
             <button
               type="button"
               className={`v-bar-ico ${p.saved ? "is-on" : ""}`}
@@ -294,6 +315,26 @@ function VideoCardBase({
           </div>
         </div>
       </div>
+
+      {schedAnchor && (
+        <SchedulePicker
+          anchor={schedAnchor}
+          current={p.scheduledFor}
+          onClose={() => setSchedAnchor(null)}
+          onPick={async (day) => {
+            setSchedAnchor(null);
+            try {
+              await scheduleVideo(row.video_id, day);
+              toast(
+                day ? "Scheduled — you'll get a reminder" : "Removed from schedule",
+                "success"
+              );
+            } catch (e) {
+              toast(e instanceof Error ? e.message : "Could not schedule", "error");
+            }
+          }}
+        />
+      )}
 
       {plOpen &&
         createPortal(
