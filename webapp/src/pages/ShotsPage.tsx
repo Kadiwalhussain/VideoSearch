@@ -176,13 +176,10 @@ export function ShotsPage() {
     <div className="view shots-gallery">
       <header className="view-head shots-gallery-head">
         <div>
-          <h1>
-            <Camera size={22} /> Your captures
-          </h1>
-          <p className="view-sub">
-            {shots.length} capture{shots.length === 1 ? "" : "s"} ·{" "}
-            {groups.length} video{groups.length === 1 ? "" : "s"} · the frames you saved while watching
-          </p>
+          <p className="capture-eyebrow">Your visual library</p>
+          <h1>Your captures</h1>
+          <p className="view-sub">The moments you saved, ready to revisit.</p>
+          <div className="capture-summary"><span><Camera size={15} /> {shots.length} capture{shots.length === 1 ? "" : "s"}</span><span><Film size={15} /> {groups.length} video{groups.length === 1 ? "" : "s"}</span></div>
         </div>
         <div className="shots-toolbar">
           <label className="shots-search">
@@ -190,7 +187,8 @@ export function ShotsPage() {
             <input
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
-              placeholder="Search notes or titles…"
+              placeholder="Search notes or videos…"
+              aria-label="Search captures"
             />
           </label>
           <select
@@ -268,14 +266,13 @@ export function ShotsPage() {
                       key={s.shot.id}
                       type="button"
                       className="shot-tile"
+                      aria-label={`View capture at ${formatTime(s.shot.videoTime)} from ${g.title}`}
                       onClick={() => openFlat(s)}
                     >
                       <ShotImg src={src} />
                       <div className="shot-tile-meta">
                         <time>{formatTime(s.shot.videoTime)}</time>
-                        {s.shot.note?.trim() ? (
-                          <span>{s.shot.note}</span>
-                        ) : null}
+                        <span>{s.shot.note?.trim() || "Captured moment"}</span>
                       </div>
                     </button>
                   );
@@ -293,6 +290,7 @@ export function ShotsPage() {
                 key={`${s.videoId}-${s.shot.id}`}
                 type="button"
                 className="shot-tile tall glass-card"
+                aria-label={`View capture at ${formatTime(s.shot.videoTime)} from ${s.title}`}
                 onClick={() => openFlat(s)}
               >
                 <ShotImg src={src} />
